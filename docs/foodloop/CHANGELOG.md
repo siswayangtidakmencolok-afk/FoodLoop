@@ -2,6 +2,43 @@
 
 Hanya berisi perubahan yang benar-benar terjadi. Format: tanggal, perubahan, alasan.
 
+## 2026-12-07 — Perbaikan bug font + pemeriksaan visual Phase 0
+
+### Diperbaiki
+- `src/app/globals.css`: `body` memaksa `font-family: Arial, Helvetica, sans-serif`,
+  sehingga font Geist yang dimuat `next/font` di `layout.tsx` tidak pernah terpakai.
+  Deklarasi itu dihapus; `body` kini mewarisi `font-sans` dari `<body className="font-sans">`.
+  Bukti: sebelum perbaikan `getComputedStyle(body).fontFamily` = `Arial, Helvetica, sans-serif`;
+  sesudahnya = `Geist, "Geist Fallback"`. Efek samping: warning console
+  "preloaded but not used" untuk berkas `.woff2` hilang.
+
+### Hasil verifikasi
+- `npm run typecheck`, `npm run lint`, `npm run build`, `git diff --check` lulus.
+- Pemeriksaan visual browser (desktop 1440px, mobile 390px, mode terang & gelap):
+  `/`, `/inventory`, `/insights`, `/assistant` tampil benar; sidebar dan penanda halaman
+  aktif (`aria-current="page"`) benar; tidak ada overflow horizontal di level halaman
+  (nav mobile menggulir di dalam wadahnya sendiri, sesuai desain).
+- Route tak dikenal mengembalikan 404.
+
+### Catatan (belum diubah)
+- Halaman 404 memakai teks bawaan Next.js dalam bahasa Inggris. Menambah `not-found.tsx`
+  adalah file baru, jadi ditunda sampai pemilik project memutuskan.
+
+## 2026-12-07 — Sisa Phase 0 (branch `feature/phase-0-foundation`)
+
+### Diubah
+- ROADMAP.md dan PHASES.md disesuaikan dengan roadmap resmi pemilik project
+  (Phase 0–6, 7–24 Desember). Rujukan nomor fase di README, TOOLS, AI_GUIDE ikut disesuaikan.
+- README root: konten template `create-next-app` diganti informasi FoodLoop.
+- `package.json`: script `typecheck` (`tsc --noEmit`).
+
+### Dihapus
+- `public/file.svg`, `globe.svg`, `next.svg`, `vercel.svg`, `window.svg`: aset template,
+  tidak dirujuk di kode, CSS, maupun dokumentasi.
+
+### Keputusan
+- Bahasa UI: Indonesia (`lang="id"`).
+
 ## 2026-12-07 — Fondasi UI (branch `feature/phase-0-foundation`)
 
 ### Ditambahkan
