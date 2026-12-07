@@ -2,6 +2,18 @@
 
 Hanya berisi perubahan yang benar-benar terjadi. Format: tanggal, perubahan, alasan.
 
+## 2026-12-07 — Fondasi UI (branch `feature/phase-0-foundation`)
+
+### Ditambahkan
+- Layout dengan sidebar/navigasi (`src/components/sidebar.tsx`, `nav-items.ts`).
+- Dashboard, serta halaman kosong Inventory, Waste Insights, AI Assistant (tanpa data, tanpa CRUD, tanpa AI).
+- `src/app/loading.tsx` dan `src/app/error.tsx` (prop `retry` sesuai Next.js 16.5).
+- Metadata FoodLoop AI dan `lang="id"` menggantikan metadata template.
+
+### Hasil verifikasi
+- `tsc --noEmit`, `npm run lint`, `npm run build`, `git diff --check` lulus.
+- Smoke test `next start`: `/`, `/inventory`, `/insights`, `/assistant` = 200; route tak dikenal = 404.
+
 ## 2026-12-07 — Phase 0: Audit ulang
 
 ### Diperbarui (dokumentasi saja)
