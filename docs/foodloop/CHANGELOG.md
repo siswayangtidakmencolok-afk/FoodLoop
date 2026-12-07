@@ -1,0 +1,21 @@
+# Changelog
+
+Hanya berisi perubahan yang benar-benar terjadi. Format: tanggal, perubahan, alasan.
+
+## 2026-12-07 — Phase 0: Audit dan dokumentasi
+
+### Ditambahkan
+- `docs/foodloop/` berisi README, ROADMAP, TOOLS, AI_GUIDE, PHASES, CHANGELOG.
+- Bagian "FoodLoop project rules" di `AGENTS.md` (di luar blok yang dikelola `next dev`)
+  agar agen AI membaca dokumentasi ini sebelum bekerja.
+
+### Hasil audit (tidak ada kode aplikasi yang diubah)
+- Project adalah template `create-next-app`: Next.js 16.5.0, React 19.3.1, TypeScript strict,
+  Tailwind 4.3.3 via `@tailwindcss/turbopack`, ESLint 10.
+- `tsc --noEmit`, `npm run lint`, `npm run build` lulus.
+- Ditemukan: repo git berada di folder home, warning lockfile Turbopack, konten template
+  belum diganti. Detail di [PHASES.md](PHASES.md#masalah-yang-belum-selesai).
+
+### Keputusan teknis
+- Belum menambah dependency, database, autentikasi, atau API AI.
+- Perhitungan insight akan deterministik; AI hanya untuk penjelasan/rekomendasi.
