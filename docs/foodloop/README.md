@@ -48,6 +48,11 @@ bukan AI. Lihat [AI_GUIDE.md](AI_GUIDE.md).
 
 Belum ada: database, autentikasi, API AI, framework test. Rincian di [TOOLS.md](TOOLS.md).
 
+## Repository
+
+- Repo Git sendiri di root folder `FoodLoop` (branch `main`), remote `origin` → GitHub `FoodLoop`.
+- Lokasi saat ini: `C:\Users\ASUS\FoodLoop`. Rencana pindah ke `C:\Projects\FoodLoop` belum dilakukan.
+
 ## Cara menjalankan
 
 Prasyarat: Node.js (diverifikasi dengan v24.1.0) dan npm (11.3.0).

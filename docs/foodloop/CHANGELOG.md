@@ -2,6 +2,17 @@
 
 Hanya berisi perubahan yang benar-benar terjadi. Format: tanggal, perubahan, alasan.
 
+## 2026-12-07 — Phase 0: Audit ulang
+
+### Diperbarui (dokumentasi saja)
+- PHASES.md: masalah repo Git ditandai teratasi untuk FoodLoop; status Phase 0 = sebagian.
+- README.md: bagian Repository. ROADMAP.md/PHASES.md: item repo diganti item pindah folder (opsional).
+- TOOLS.md: Git + GitHub. AI_GUIDE.md: bagian aturan AI untuk pengembangan.
+
+### Hasil verifikasi
+- Repo sendiri di `FoodLoop`, commit `fa3db2c`, sinkron dengan `origin/main`.
+- `tsc --noEmit`, `npm run lint`, `npm run build` lulus; warning lockfile home masih ada.
+
 ## 2026-12-07 — Phase 0: Audit dan dokumentasi
 
 ### Ditambahkan

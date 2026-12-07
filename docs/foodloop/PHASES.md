@@ -26,13 +26,16 @@ Tanda: `[x]` selesai dan diverifikasi, `[ ]` belum.
 - [x] Audit struktur folder, konfigurasi, dan script
 - [x] Jalankan typecheck, lint, build (semua lulus, 2026-12-07)
 - [x] Buat `docs/foodloop/`
+- [x] Repo Git khusus FoodLoop dibuat dan sinkron dengan `origin/main` (diverifikasi ulang 2026-12-07)
+- [x] Audit ulang: kode aplikasi masih template, tidak ada file `.env`/`.pem`/`.key` di project
+- [x] Typecheck, lint, build lulus ulang (2026-12-07)
 - [ ] Pemilik project meninjau dan menyetujui dokumentasi
-- [ ] Keputusan atas masalah kritis #1 (lokasi repo git)
 
-**Syarat lulus:** dua item terakhir selesai.
+**Syarat lulus:** item terakhir selesai.
+**Status:** sebagian — menunggu persetujuan pemilik project.
 
 ## Phase 1 — Stable Application Foundation
-- [ ] Repo git khusus untuk folder FoodLoop
+- [ ] (Opsional) Pindahkan folder ke `C:\Projects\FoodLoop`
 - [ ] Hilangkan warning lockfile/root Turbopack
 - [ ] Tambah script `typecheck`
 - [ ] Ganti metadata & halaman template dengan kerangka FoodLoop
@@ -78,12 +81,13 @@ Tanda: `[x]` selesai dan diverifikasi, `[ ]` belum.
 
 ## Masalah yang belum selesai
 
-1. **(Kritis) Repo git berada di `C:\Users\ASUS`, bukan di `FoodLoop`.** Folder home
-   (berisi `.ssh`, `.aws`, `.claude.json`, dll.) ter-track sebagai satu repo, dan `FoodLoop/`
-   masih untracked di dalamnya. Commit/push sembarangan berisiko membocorkan kredensial.
-   Rekomendasi: `git init` di dalam `FoodLoop` (dan menangani repo home secara terpisah oleh pemilik).
-2. **Warning build:** Next.js mendeteksi `package-lock.json` di `C:\Users\ASUS` dan menyarankan
-   `turbopack.root`. Build tetap lulus.
+1. **Teratasi untuk FoodLoop:** FoodLoop kini punya repo Git sendiri. **Masih terbuka di luar project:**
+   folder home `C:\Users\ASUS` tetap merupakan repo Git (remote `toktok-app-clone`) yang melihat
+   `.ssh`, `.aws`, dll. Itu keputusan pemilik dan di luar cakupan FoodLoop.
+2. **Warning build:** Next.js masih mengabaikan `package-lock.json` di `C:\Users\ASUS`
+   ("outside the current Git repository"). Build tetap lulus; hilang jika folder dipindah
+   atau lockfile home ditangani.
 3. **Konten template:** judul "Create Next App", halaman awal, README root, dan aset SVG masih bawaan template.
 4. **Tidak ada script `typecheck` maupun `test`.**
 5. `lang="en"` di layout; perlu diputuskan bahasa UI (Indonesia/Inggris).
+6. `tsconfig.tsbuildinfo` muncul di root (hasil `tsc`), sudah diabaikan `.gitignore`.

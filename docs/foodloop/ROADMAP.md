@@ -11,7 +11,7 @@ fase sebelumnya terpenuhi. Checklist rinci ada di [PHASES.md](PHASES.md).
 
 ## Phase 1 — Stable Application Foundation
 - **Tujuan:** aplikasi bisa dijalankan dan dibangun dengan konsisten dari repo sendiri.
-- **Pekerjaan:** perbaiki lokasi repo git, atur `turbopack.root`/lockfile, tambah script `typecheck`,
+- **Pekerjaan:** (opsional) pindahkan folder ke `C:\Projects\FoodLoop`, atur `turbopack.root`/lockfile, tambah script `typecheck`,
   ganti konten template (judul, metadata, halaman awal) dengan kerangka FoodLoop, buat layout
   dan navigasi dasar (Inventory, Insights, Assistant, Reports sebagai halaman kosong yang jujur).
 - **Hasil:** `dev`, `lint`, `typecheck`, `build` lulus tanpa warning konfigurasi; navigasi stabil.

@@ -14,6 +14,7 @@ Tool baru hanya ditambahkan bila ada kebutuhan jelas pada fase terkait.
 | `@tailwindcss/turbopack` | 4.3.3 | Loader CSS Tailwind untuk Turbopack (di `next.config.ts`) | Menggantikan PostCSS; tidak ada `postcss.config` | Semua |
 | ESLint + `eslint-config-next` | ^10 / 16.5.0 | Lint (core-web-vitals + typescript) | Bawaan template | Semua |
 | `next/font` (Geist) | bawaan Next | Font | Bawaan template | Semua |
+| Git + GitHub | — | Version control, remote `origin` | Repo sendiri sejak commit `fa3db2c` | Semua |
 | npm | 11.3.0 | Package manager (`package-lock.json`) | Lockfile sudah ada | Semua |
 
 Opsi Next.js aktif di `next.config.ts`: `cacheComponents: true`, `partialPrefetching: true`.
