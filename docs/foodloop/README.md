@@ -1,7 +1,8 @@
 # FoodLoop AI
 
-> Status: **konsep / tahap awal (Phase 0)**. Belum ada fitur FoodLoop yang diimplementasikan.
-> Aplikasi saat ini masih berupa template bawaan `create-next-app`.
+> Status: **Phase 0 — Project Foundation**. Sudah ada kerangka UI (dashboard, sidebar,
+> halaman kosong Inventory/Waste Insights/AI Assistant, loading & error state).
+> Belum ada fitur pengelolaan data maupun AI.
 
 ## Apa itu FoodLoop AI
 
@@ -35,10 +36,10 @@ bukan AI. Lihat [AI_GUIDE.md](AI_GUIDE.md).
 
 | Fitur | Deskripsi | Status |
 |---|---|---|
-| Food Inventory | Tambah, lihat, edit, hapus data makanan | Direncanakan (Phase 2–3) |
-| Waste Insights | Ringkasan deterministik: mendekati kedaluwarsa, surplus | Direncanakan (Phase 4) |
-| AI Assistant | Penjelasan & rekomendasi berbasis data pengguna | Direncanakan (Phase 5–7) |
-| Reports | Laporan sederhana yang mudah dibaca | Direncanakan (setelah Phase 4) |
+| Food Inventory | Tambah, lihat, edit, hapus data makanan | Halaman kosong; fitur di Phase 1 |
+| Waste Insights | Ringkasan deterministik: mendekati kedaluwarsa, surplus | Halaman kosong; fitur di Phase 2 |
+| AI Assistant | Penjelasan surplus berbasis data (Gemini) | Halaman kosong; fitur di Phase 3–4 |
+| Reports | Laporan sederhana yang mudah dibaca | Belum dijadwalkan |
 
 ## Teknologi saat ini (terverifikasi 2026-12-07)
 
@@ -47,6 +48,11 @@ bukan AI. Lihat [AI_GUIDE.md](AI_GUIDE.md).
 - ESLint 10 + `eslint-config-next` 16.5.0
 
 Belum ada: database, autentikasi, API AI, framework test. Rincian di [TOOLS.md](TOOLS.md).
+
+## Repository
+
+- Repo Git sendiri di root folder `FoodLoop` (branch `main`), remote `origin` → GitHub `FoodLoop`.
+- Lokasi saat ini: `C:\Users\ASUS\FoodLoop`. Rencana pindah ke `C:\Projects\FoodLoop` belum dilakukan.
 
 ## Cara menjalankan
 
@@ -57,7 +63,7 @@ cd FoodLoop
 npm install
 npm run dev      # http://localhost:3000
 npm run lint     # ESLint
-npx tsc --noEmit # typecheck (belum ada script khusus)
+npm run typecheck # tsc --noEmit
 npm run build    # production build
 ```
 

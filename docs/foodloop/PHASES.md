@@ -1,15 +1,16 @@
 # Checklist Fase
 
-Tanda: `[x]` selesai dan diverifikasi, `[ ]` belum.
+Tanda: `[x]` selesai dan diverifikasi, `[ ]` belum. Jadwal di [ROADMAP.md](ROADMAP.md).
 
 ## Checklist umum setiap tugas
 
 - [ ] Tujuan tugas jelas dan kecil
 - [ ] File relevan sudah diperiksa
 - [ ] Perubahan minimal; alasan tiap file dijelaskan
-- [ ] `npx tsc --noEmit` lulus
+- [ ] `npm run typecheck` lulus
 - [ ] `npm run lint` lulus
 - [ ] `npm run build` lulus (jika menyentuh kode aplikasi)
+- [ ] `git diff --check` lulus
 - [ ] Test lulus (setelah framework test ada)
 - [ ] CHANGELOG.md diperbarui untuk perubahan penting
 
@@ -22,68 +23,76 @@ Tanda: `[x]` selesai dan diverifikasi, `[ ]` belum.
 - [ ] Verifikasi ulang + tambah test bila memungkinkan
 - [ ] Catat di CHANGELOG.md
 
-## Phase 0 — Audit and Documentation
-- [x] Audit struktur folder, konfigurasi, dan script
-- [x] Jalankan typecheck, lint, build (semua lulus, 2026-12-07)
-- [x] Buat `docs/foodloop/`
-- [ ] Pemilik project meninjau dan menyetujui dokumentasi
-- [ ] Keputusan atas masalah kritis #1 (lokasi repo git)
+## Phase 0 — Project Foundation (7–8 Desember)
 
-**Syarat lulus:** dua item terakhir selesai.
+Audit dan dokumentasi
+- [x] Audit struktur, konfigurasi, script, dan Git
+- [x] `docs/foodloop/` dibuat; ROADMAP disesuaikan dengan roadmap resmi
+- [x] Repo Git khusus FoodLoop, branch kerja `feature/phase-0-foundation`
 
-## Phase 1 — Stable Application Foundation
-- [ ] Repo git khusus untuk folder FoodLoop
-- [ ] Hilangkan warning lockfile/root Turbopack
-- [ ] Tambah script `typecheck`
-- [ ] Ganti metadata & halaman template dengan kerangka FoodLoop
-- [ ] Layout + navigasi dasar ke halaman kosong yang jujur
-- **Testing:** dev, lint, typecheck, build lulus tanpa warning; navigasi dicek manual di browser
-- **Syarat lulus:** semua item di atas
+Fondasi UI
+- [x] Dashboard (`src/app/page.tsx`), tanpa data atau statistik palsu
+- [x] Sidebar dan navigasi dengan penanda halaman aktif (`src/components/sidebar.tsx`)
+- [x] Halaman kosong Inventory, Waste Insights, AI Assistant
+- [x] Loading state (`src/app/loading.tsx`)
+- [x] Error state (`src/app/error.tsx`, prop `retry`)
+- [x] Bahasa UI Indonesia (`lang="id"`) dan metadata FoodLoop AI
 
-## Phase 2 — Inventory Foundation
+Kebersihan project
+- [x] README root diganti dengan informasi FoodLoop
+- [x] Aset SVG template yang tidak dipakai dihapus
+- [x] Script `typecheck` (`tsc --noEmit`)
+
+Verifikasi
+- [x] typecheck, lint, build, `git diff --check` lulus
+- [x] Smoke test `next start`: semua route 200, route tak dikenal 404
+- [x] Pemeriksaan visual di browser: desktop, lebar mobile, mode gelap, navigasi, halaman aktif
+- [ ] Pemilik project meninjau hasil Phase 0
+
+**Syarat lulus:** semua item di atas tercentang.
+**Status:** sebagian — menunggu tinjauan pemilik project.
+
+## Phase 1 — Inventory (9–10 Desember)
 - [ ] Tipe `FoodItem` didefinisikan
 - [ ] Tambah / lihat / edit / hapus
+- [ ] Validasi input dasar dan state kosong
 - [ ] Modul penyimpanan lokal terpisah dari UI
-- [ ] Framework test dipasang; unit test logika inventory
-- **Syarat lulus:** CRUD bekerja, data bertahan setelah refresh, test lulus
+- **Syarat lulus:** CRUD bekerja, data bertahan setelah refresh, validasi diuji
 
-## Phase 3 — Validation and Persistence
-- [ ] Validasi field wajib, angka, tanggal
-- [ ] State kosong
-- [ ] Pemulihan data tersimpan yang rusak / versi lama
-- **Syarat lulus:** test validasi & pemulihan lulus
+## Phase 2 — Waste Insights (11–12 Desember)
+- [ ] Fungsi murni insight + pengujian (termasuk data kosong)
+- [ ] Tampilan ringkasan di halaman Waste Insights
+- **Syarat lulus:** angka insight dapat diverifikasi
 
-## Phase 4 — Deterministic Waste Insights
-- [ ] Fungsi murni insight + unit test (termasuk data kosong)
-- [ ] Tampilan ringkasan & laporan sederhana
-- **Syarat lulus:** angka dapat diverifikasi test
-
-## Phase 5 — AI Assistant
-- [ ] Satu fitur AI, server-side, output terstruktur & tervalidasi
+## Phase 3 — Gemini AI Surplus Explainer (13–15 Desember)
+- [ ] Satu fitur penjelasan surplus, server-side, output terstruktur & tervalidasi
 - [ ] Mengikuti AI_GUIDE.md
 - **Syarat lulus:** penanganan error AI, tidak ada secret di client/repo
 
-## Phase 6 — AI Provider Abstraction
-- [ ] Antarmuka provider + implementasi pertama + mock untuk test
-- [ ] (Opsional) Ariaseta setelah dokumentasi resmi diverifikasi
+## Phase 4 — Provider layer dan Ariaseta (16–17 Desember)
+- [ ] Antarmuka provider + Gemini + mock untuk pengujian
+- [ ] Ariaseta setelah dokumentasi resmi diverifikasi
 
-## Phase 7 — Integration and Reliability
+## Phase 5 — Integrasi dan pengujian (18–20 Desember)
 - [ ] Timeout, retry terbatas, fallback deterministik
 - [ ] Uji skenario AI mati / lambat / respons tidak valid
 
-## Phase 8 — Final Testing and Hackathon Preparation
+## Phase 6 — Submission SPARK (21–24 Desember)
 - [ ] Usability, stabilitas, keamanan
-- [ ] Dokumentasi lengkap, data demo ditandai sebagai contoh
+- [ ] Dokumentasi final, data demo ditandai sebagai contoh
 - [ ] Naskah demo & materi submission
 
 ## Masalah yang belum selesai
 
-1. **(Kritis) Repo git berada di `C:\Users\ASUS`, bukan di `FoodLoop`.** Folder home
-   (berisi `.ssh`, `.aws`, `.claude.json`, dll.) ter-track sebagai satu repo, dan `FoodLoop/`
-   masih untracked di dalamnya. Commit/push sembarangan berisiko membocorkan kredensial.
-   Rekomendasi: `git init` di dalam `FoodLoop` (dan menangani repo home secara terpisah oleh pemilik).
-2. **Warning build:** Next.js mendeteksi `package-lock.json` di `C:\Users\ASUS` dan menyarankan
-   `turbopack.root`. Build tetap lulus.
-3. **Konten template:** judul "Create Next App", halaman awal, README root, dan aset SVG masih bawaan template.
-4. **Tidak ada script `typecheck` maupun `test`.**
-5. `lang="en"` di layout; perlu diputuskan bahasa UI (Indonesia/Inggris).
+1. Folder home `C:\Users\ASUS` masih berupa repo Git terpisah (remote `toktok-app-clone`) yang
+   melihat `.ssh`, `.aws`, dll. Di luar cakupan FoodLoop; keputusan pemilik.
+2. **Warning build:** Next.js mengabaikan `package-lock.json` di `C:\Users\ASUS`
+   ("outside the current Git repository"). Build tetap lulus.
+3. Belum ada framework test dan script `test`.
+4. Fitur Reports belum dijadwalkan di roadmap resmi.
+5. `tsconfig.tsbuildinfo` muncul di root (hasil `tsc`), sudah diabaikan `.gitignore`.
+6. Halaman 404 masih memakai teks bawaan Next.js (Inggris). Perlu `src/app/not-found.tsx`
+   berbahasa Indonesia; ditunda karena itu file baru di luar perbaikan bug.
+
+Terselesaikan: bahasa UI ditetapkan Indonesia (`lang="id"`); konten template diganti;
+script `typecheck` ditambahkan; font Geist kini benar-benar dipakai (bug `globals.css`).

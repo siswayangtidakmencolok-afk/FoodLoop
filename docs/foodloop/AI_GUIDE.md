@@ -1,7 +1,22 @@
 # Panduan AI FoodLoop
 
+Dua bagian: (A) aturan asisten AI yang membantu **pengembangan**, dan
+(B) aturan fitur AI **di dalam produk** FoodLoop.
+
+## A. Aturan AI saat membantu pengembangan
+
+- Baca `docs/foodloop/` dan `AGENTS.md` sebelum bekerja; kerjakan satu tugas kecil di fase aktif.
+- Jangan mengarang fitur, hasil test, statistik, atau status implementasi.
+- Jangan membaca/menampilkan isi `.env`, token, API key, credential, atau private key.
+- Jangan memasang dependency, menghapus file, atau mengubah konfigurasi Git/push tanpa izin.
+- Jelaskan penyebab bug sebelum memperbaiki; pilih solusi paling sederhana.
+- Jalankan `npx tsc --noEmit`, `npm run lint`, `npm run build` (dan test bila ada) sebelum menyatakan berhasil.
+- Catat perubahan penting di CHANGELOG.md; berhenti setelah tugas selesai.
+
+## B. Aturan AI di dalam produk
+
 Status: **belum diimplementasikan**. Dokumen ini adalah aturan yang wajib diikuti saat
-fitur AI dibangun (Phase 5 ke atas).
+fitur AI dibangun (Phase 3 ke atas).
 
 ## Tujuan
 
@@ -13,7 +28,7 @@ dalam bahasa sederhana.
 
 - Data inventory milik pengguna yang dikirim secara eksplisit dalam permintaan
   (nama item, jumlah, satuan, kategori, tanggal kedaluwarsa, catatan).
-- Hasil perhitungan deterministik dari Waste Insights (Phase 4).
+- Hasil perhitungan deterministik dari Waste Insights (Phase 2).
 - Pertanyaan pengguna saat itu.
 
 Tidak boleh: data pengguna lain, data dari luar aplikasi yang tidak diverifikasi, atau secret.

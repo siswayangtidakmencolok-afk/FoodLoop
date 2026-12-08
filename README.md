@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FoodLoop AI
 
-## Getting Started
+FoodLoop AI adalah proyek konsep untuk membantu usaha makanan kecil dan komunitas mencatat
+persediaan makanan dan memahami potensi surplus, agar keputusan soal stok bisa diambil
+sebelum makanan terbuang.
 
-First, run the development server:
+## Status
+
+**Phase 0 — Project Foundation.** Yang sudah ada:
+
+- Dashboard, sidebar, dan navigasi
+- Halaman Inventory, Waste Insights, dan AI Assistant (masih kosong)
+- Loading state dan error state dasar
+
+Belum ada: pencatatan persediaan, perhitungan insight, dan fitur AI. FoodLoop belum
+terbukti mengurangi food waste. Jadwal lengkap ada di [docs/foodloop/ROADMAP.md](docs/foodloop/ROADMAP.md).
+
+## Teknologi
+
+Next.js 16.5 (App Router, Turbopack), React 19, TypeScript (strict), Tailwind CSS 4, ESLint.
+
+## Menjalankan
+
+Prasyarat: Node.js dan npm.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Pemeriksaan:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run typecheck  # tsc --noEmit
+npm run lint
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Dokumentasi
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Lihat [docs/foodloop/](docs/foodloop/README.md): roadmap, checklist fase, tools, panduan AI, dan changelog.
