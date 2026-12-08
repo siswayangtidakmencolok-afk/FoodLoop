@@ -2,6 +2,31 @@
 
 Hanya berisi perubahan yang benar-benar terjadi. Format: tanggal, perubahan, alasan.
 
+## 2026-12-08 — Phase 1: Inventory (branch `feature/phase-0-foundation`, belum di-commit)
+
+### Ditambahkan
+- `src/lib/inventory.ts`: tipe `FoodItem`, daftar kategori/satuan, validasi input,
+  helper tanggal `YYYY-MM-DD` tanpa pergeseran zona waktu, create/update/filter murni,
+  dan `parseStoredItems` untuk membuang data tersimpan yang tidak valid.
+- `src/lib/inventory-storage.ts`: satu-satunya modul yang mengakses LocalStorage
+  (key `foodloop.inventory.v1`); gagal baca/tulis ditangani tanpa crash.
+- `src/components/inventory/`: `InventoryManager` (CRUD, filter kategori, status
+  penyimpanan) dan `FoodItemForm` (tambah/edit, pesan validasi per field).
+
+### Diubah
+- `src/app/inventory/page.tsx`: placeholder Phase 0 diganti `InventoryManager`.
+
+### Keputusan
+- Penyimpanan hanya dilakukan saat aksi pengguna, sehingga daftar kosong awal tidak menimpa data.
+- Jika data tersimpan gagal dibaca, aplikasi tidak menulis ulang agar data lama tidak tertimpa.
+- `createdAt` diisi sekali saat item dibuat; edit mempertahankan `id` dan `createdAt`.
+
+### Hasil verifikasi
+- Logika `inventory.ts` diuji dengan `node:test` bawaan Node 24 di luar repo (6/6 lulus);
+  tidak ada test framework/script di repo.
+- `npm run typecheck`, `npm run lint`, `npm run build`, `git diff --check` lulus.
+- Belum diperiksa manual di browser.
+
 ## 2026-12-07 — Perbaikan bug font + pemeriksaan visual Phase 0
 
 ### Diperbaiki
