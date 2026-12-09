@@ -2,6 +2,28 @@
 
 Hanya berisi perubahan yang benar-benar terjadi. Format: tanggal, perubahan, alasan.
 
+## 2026-12-08 — Phase 2: Waste Insights (branch `feature/phase-2-waste-insights`, belum di-commit)
+
+### Ditambahkan
+- `src/lib/insights.ts`: fungsi murni `computeInsights(items, today)` — total item, jumlah
+  per kategori, item dengan `availableUntil` hari ini s.d. +3 hari, item lewat tanggal,
+  item tanpa tanggal, dan ringkasan surplus berisiko yang dijumlahkan **per satuan**
+  (satuan berbeda tidak pernah dijumlahkan). Helper `toLocalDateString`, `daysBetween`.
+- `src/components/insights/insights-view.tsx`: membaca data via `loadInventory()` dan
+  tanggal lokal perangkat saat halaman dibuka; empty state + tautan ke Inventory.
+
+### Diubah
+- `src/app/insights/page.tsx`: placeholder diganti `InsightsView`. Modul Inventory tidak diubah.
+
+### Hasil verifikasi
+- `computeInsights` diuji dengan `node:test` di luar repo (4/4 lulus, termasuk data kosong
+  dan pergantian bulan/tahun).
+- `npm run typecheck`, `npm run lint`, `npm run build`, `git diff --check` lulus.
+- Browser QA `/insights` oleh pemilik project (2026-12-09): 2 item (tersedia s.d. 9 dan
+  12 Des) → total 2, habis dalam 3 hari 2, lewat tanggal 0, jumlah berisiko per satuan. Sesuai
+  perhitungan. QA alur edit/hapus/filter/pembaruan Insights belum dilaporkan; Phase 2 belum
+  ditandai selesai.
+
 ## 2026-12-08 — Phase 1: Inventory (branch `feature/phase-0-foundation`, belum di-commit)
 
 ### Ditambahkan
