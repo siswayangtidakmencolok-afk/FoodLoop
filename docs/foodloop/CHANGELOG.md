@@ -1,3 +1,17 @@
+## 2026-12-10 — Redesign UI premium orange (branch `feature/premium-orange-ui`)
+
+### Diubah
+- Sistem visual global: kanvas warm cream, permukaan putih, teks charcoal, burnt orange sebagai aksen, garis dan radius konsisten, fokus keyboard terlihat, serta layout light-only.
+- Sidebar diganti top navigation responsif yang mempertahankan tautan dan penanda halaman aktif.
+- Dashboard menjadi ringkasan dinamis dari LocalStorage: total item, item segera habis, item lewat tanggal, item tanpa tanggal, komposisi kategori, dan akses cepat. Semua angka berasal dari `computeInsights`, bukan AI.
+- Inventory mendapat tampilan form/kartu baru dan pencarian nama; CRUD, filter kategori, validasi, konfirmasi hapus, dan LocalStorage dipertahankan.
+- Waste Insights dan AI Assistant mendapat tata letak baru; kontrak API, alur Gemini, fakta deterministik, dan disclaimer dipertahankan.
+- Empty state dan page heading diseragamkan.
+
+### Batas verifikasi
+- Belum menjalankan typecheck/lint/test/build atau browser QA pada branch ini. Harus diuji di lingkungan project sebelum merge.
+- Perubahan visual tidak mengubah rumus `computeInsights` atau endpoint AI.
+
 # Changelog
 
 Hanya berisi perubahan yang benar-benar terjadi. Format: tanggal, perubahan, alasan.
