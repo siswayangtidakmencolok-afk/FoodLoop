@@ -2,6 +2,62 @@
 
 Hanya berisi perubahan yang benar-benar terjadi. Format: tanggal, perubahan, alasan.
 
+## 2026-12-10 — Phase 3: audit dan perbaikan (branch `feature/gemini-surplus-explainer`, belum di-commit)
+
+### Diperbaiki
+- **Test tidak ada di repo** (tidak dapat diulang). Ditambahkan `tests/` dan script `npm test`
+  memakai `node:test` bawaan Node 24 + loader kecil `tests/support/` untuk alias `@/` dan file `.ts`.
+  Tanpa dependency baru. 22 test: validasi input, fakta, struktur output, angka karangan,
+  klien Gemini (status HTTP, jaringan, timeout, respons non-JSON), dan route
+  (inventory kosong/input tidak valid/tanpa API key → Gemini tidak dipanggil).
+- **Format API Gemini bercampur dengan logika bisnis.** `buildInteractionBody` dan
+  `extractInteractionText` dipindah dari `surplus-explainer.ts` ke `gemini.ts`. Logika bisnis kini
+  hanya membuat `StructuredJsonRequest` netral (`buildExplainerRequest`); `gemini.ts` menyediakan
+  `generateStructuredJson`. Alasan: Phase 4 dapat menambah provider tanpa mengubah logika bisnis.
+- **Body permintaan dibaca penuh sebelum dicek ukurannya.** Route kini menolak `content-length`
+  > 100 KB sebelum membaca body.
+- **Kegagalan Gemini tidak tercatat di server.** Ditambahkan `console.warn` berisi status HTTP dan
+  kode error Google saja (tanpa API key, tanpa isi inventory) agar QA API asli dapat didiagnosis.
+
+### Hasil verifikasi
+- `npm run typecheck`, `npm run lint`, `npm test` (22/22), `npm run build`, `git diff --check` lulus.
+- Kode Gemini tidak ada di bundle client; file Inventory dan Waste Insights tidak berubah.
+- Belum diuji dengan API key asli maupun di browser.
+
+## 2026-12-09 — Phase 3: Gemini Surplus Explainer (branch `main`, belum di-commit)
+
+### Ditambahkan
+- `src/lib/surplus-explainer.ts` (murni): validasi body permintaan (maks 200 item, item tidak
+  valid → ditolak, inventory kosong → `empty_inventory`), fakta deterministik dari
+  `computeInsights`, skema output `summary`/`observations`/`suggestions`/`limitations`,
+  ekstraksi teks dari respons Interactions API, validasi output, dan pesan error berbahasa Indonesia.
+  Jawaban AI yang memuat angka di luar fakta input ditolak (`ai_ungrounded`).
+- `src/lib/gemini.ts`: klien `fetch` ke `POST https://generativelanguage.googleapis.com/v1beta/interactions`
+  (model `gemini-3.5-flash-lite`, header `x-goog-api-key`, timeout 20 detik, `store: false`),
+  pemetaan status HTTP 400/401/403/404/429/5xx, error jaringan, dan timeout. Tanpa SDK/dependency baru.
+- `src/app/api/assistant/explain/route.ts`: endpoint server; Gemini tidak dipanggil bila input
+  tidak valid, inventory kosong, atau `GEMINI_API_KEY` belum diatur.
+- `src/components/assistant/surplus-explainer.tsx`: UI dengan state memuat, kosong, meminta,
+  error, dan hasil yang ditandai "Dihasilkan AI".
+
+### Diubah
+- `src/app/assistant/page.tsx`: placeholder diganti `SurplusExplainer`. Inventory dan Waste Insights tidak diubah.
+
+### Sumber yang diverifikasi (2026-12-09)
+- aistudio.google.com: create-interaction, interactions-overview, structured-output, models,
+  api-errors, interactions-breaking-changes-may-2026. Interactions API GA dan direkomendasikan
+  untuk project baru; header `Api-Revision` tidak diperlukan; teks ada di
+  `steps[].content[].text` dengan `type: "model_output"`.
+- Belum terkonfirmasi: bentuk respons saat diblokir safety. Penanganan: status selain
+  `completed` atau tanpa teks dianggap gagal (`ai_failed`).
+
+### Hasil verifikasi
+- 13 test `node:test` (di luar repo) lulus: validasi input, struktur output, angka karangan,
+  ekstraksi respons, pemetaan error HTTP/jaringan/timeout.
+- `npm run typecheck`, `npm run lint`, `npm run build`, `git diff --check` lulus; kode Gemini
+  tidak ada di bundle client (`.next/static`).
+- Belum diuji dengan API key asli maupun di browser.
+
 ## 2026-12-08 — Phase 2: Waste Insights (branch `feature/phase-2-waste-insights`, belum di-commit)
 
 ### Ditambahkan

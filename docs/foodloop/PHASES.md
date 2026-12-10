@@ -60,9 +60,11 @@ Verifikasi
 - **Syarat lulus:** CRUD bekerja, data bertahan setelah refresh, validasi diuji
 
 ## Phase 2 — Waste Insights (11–12 Desember)
-- [ ] Fungsi murni insight + pengujian (termasuk data kosong)
-- [ ] Tampilan ringkasan di halaman Waste Insights
+- [x] Fungsi murni insight + pengujian (termasuk data kosong)
+- [x] Tampilan ringkasan di halaman Waste Insights
 - **Syarat lulus:** angka insight dapat diverifikasi
+- **Status:** sebagian — ringkasan `/insights` sudah diverifikasi pemilik project (2026-12-09);
+  QA alur (edit, hapus, filter, pembaruan Insights setelah Inventory berubah) belum dilaporkan.
 
 ## Phase 3 — Gemini AI Surplus Explainer (13–15 Desember)
 - [ ] Satu fitur penjelasan surplus, server-side, output terstruktur & tervalidasi
