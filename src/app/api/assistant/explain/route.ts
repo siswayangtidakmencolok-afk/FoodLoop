@@ -1,6 +1,6 @@
-// POST /api/assistant/explain — Gemini Surplus Explainer (server-side saja).
-// Urutan: validasi input → hitung fakta → minta penjelasan ke Gemini → validasi jawaban.
-import { GEMINI_MODEL, generateStructuredJson } from "@/lib/gemini";
+// POST /api/assistant/explain — AI Surplus Explainer (server-side saja).
+// Urutan: validasi input → hitung fakta → minta penjelasan ke provider AI → validasi jawaban.
+import { getAIProvider } from "@/lib/ai-provider";
 import {
   buildExplainerFacts,
   buildExplainerRequest,
@@ -30,15 +30,16 @@ export async function POST(request: Request) {
     return fail("invalid_request", 400);
   }
 
-  // Inventory kosong atau tidak valid tidak pernah dikirim ke Gemini.
+  // Inventory kosong atau tidak valid tidak pernah dikirim ke provider AI.
   const parsed = parseExplainRequest(body);
   if (!parsed.ok) return fail(parsed.error, 400);
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return fail("not_configured", 503);
+  const selected = getAIProvider();
+  if (!selected.ok) return fail(selected.error, 503);
+  const { provider } = selected;
 
   const { facts, allowedNumbers } = buildExplainerFacts(parsed.items, parsed.today);
-  const result = await generateStructuredJson({ apiKey, request: buildExplainerRequest(facts) });
+  const result = await provider.generate(buildExplainerRequest(facts));
   if (!result.ok) return fail(result.error, 502);
 
   const explanation = parseExplanation(result.text, allowedNumbers);
@@ -47,5 +48,5 @@ export async function POST(request: Request) {
     return fail(explanation.error, 502);
   }
 
-  return Response.json({ ok: true, explanation: explanation.value, facts, model: GEMINI_MODEL } satisfies ExplainResponse);
+  return Response.json({ ok: true, explanation: explanation.value, facts, model: result.servedBy ?? provider.model } satisfies ExplainResponse);
 }

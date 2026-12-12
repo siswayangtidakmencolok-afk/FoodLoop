@@ -68,7 +68,7 @@ test("request for the provider carries instructions, facts as JSON, and the sche
   const request = buildExplainerRequest(facts);
   assert.match(request.systemInstruction, /HANYA fakta/);
   assert.ok(request.input.includes(JSON.stringify(facts)));
-  assert.deepEqual(request.schema.required, ["summary", "observations", "suggestions", "limitations"]);
+  assert.deepEqual(request.schema.required, ["summary", "observations", "risks", "suggestions", "limitations"]);
 });
 
 // ---- struktur output ----
@@ -76,6 +76,7 @@ const allowed = new Set([0, 1, 2, 3, 9, 12, 2026, 500]);
 const good = {
   summary: "Ada 2 item yang perlu segera dipakai.",
   observations: ["Item a tersedia sampai 9 Desember 2026."],
+  risks: ["Item a bisa tidak terpakai bila tidak diprioritaskan."],
   suggestions: ["Pakai 500 ml dulu."],
   limitations: ["Hanya berdasarkan data yang dicatat."],
 };
@@ -90,7 +91,10 @@ test("output: invalid JSON or wrong shape rejected", () => {
   assert.equal(parseExplanation(JSON.stringify({ ...good, summary: "" }), allowed).ok, false);
   assert.equal(parseExplanation(JSON.stringify({ ...good, observations: "x" }), allowed).ok, false);
   assert.equal(parseExplanation(JSON.stringify({ ...good, suggestions: [1] }), allowed).ok, false);
-  const missingLimitations = { summary: good.summary, observations: good.observations, suggestions: good.suggestions };
+  const missingLimitations = { summary: good.summary, observations: good.observations, risks: good.risks, suggestions: good.suggestions };
+  const { risks: _omit, ...missingRisks } = good;
+  void _omit;
+  assert.equal(parseExplanation(JSON.stringify(missingRisks), allowed).ok, false);
   assert.equal(parseExplanation(JSON.stringify(missingLimitations), allowed).ok, false);
 });
 

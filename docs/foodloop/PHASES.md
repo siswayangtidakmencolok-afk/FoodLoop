@@ -72,7 +72,7 @@ Verifikasi
 - **Syarat lulus:** penanganan error AI, tidak ada secret di client/repo
 
 ## Phase 4 — Provider layer dan Ariaseta (16–17 Desember)
-- [ ] Antarmuka provider + Gemini + mock untuk pengujian
+- [x] Antarmuka provider + Gemini + LiteLLM + test dengan fetch palsu (2026-12-12)
 - [ ] Ariaseta setelah dokumentasi resmi diverifikasi
 
 ## Phase 5 — Integrasi dan pengujian (18–20 Desember)

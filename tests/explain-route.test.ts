@@ -37,7 +37,7 @@ console.warn = () => {};
 afterEach(() => {
   globalThis.fetch = realFetch;
   geminiCalls = 0;
-  delete process.env.GEMINI_API_KEY;
+  for (const name of ["GEMINI_API_KEY", "AI_PROVIDER", "LITELLM_BASE_URL", "LITELLM_API_KEY", "LITELLM_MODEL"]) delete process.env[name];
 });
 
 test("empty inventory: 400 and Gemini is never called", async () => {
@@ -70,6 +70,7 @@ test("success: returns validated explanation plus the code-computed facts", asyn
   const answer = {
     summary: "Ada 1 item yang perlu dipakai hari ini.",
     observations: ["Nasi 2 porsi tersedia sampai 10 Desember 2026."],
+    risks: ["Nasi bisa terbuang bila tidak dipakai hari ini."],
     suggestions: ["Habiskan nasi hari ini atau bagikan."],
     limitations: ["Hanya berdasarkan data yang dicatat."],
   };
@@ -85,7 +86,7 @@ test("success: returns validated explanation plus the code-computed facts", asyn
 
 test("AI invents a number: 502 ai_ungrounded and nothing is shown", async () => {
   process.env.GEMINI_API_KEY = "test-key";
-  mockGemini(200, aiAnswer({ summary: "Ada 15 porsi nasi.", observations: [], suggestions: [], limitations: [] }));
+  mockGemini(200, aiAnswer({ summary: "Ada 15 porsi nasi.", observations: [], risks: [], suggestions: [], limitations: [] }));
   const response = await post(validBody);
   const data = await response.json();
   assert.equal(response.status, 502);
@@ -101,4 +102,50 @@ test("Gemini rejects the key: 502 ai_auth with a readable message", async () => 
   assert.equal(response.status, 502);
   assert.equal(data.error, "ai_auth");
   assert.ok(!JSON.stringify(data).includes("wrong-key"));
+});
+
+function useLiteLLM() {
+  process.env.AI_PROVIDER = "litellm";
+  process.env.LITELLM_BASE_URL = "http://localhost:4000/v1";
+  process.env.LITELLM_API_KEY = "litellm-test-key";
+}
+
+function mockLiteLLM(answer: unknown, headers: Record<string, string>) {
+  globalThis.fetch = (async () => {
+    geminiCalls += 1;
+    return new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(answer) } }] }), { status: 200, headers });
+  }) as typeof fetch;
+}
+
+const groundedAnswer = {
+  summary: "Ada 1 item yang perlu dipakai hari ini.",
+  observations: ["Nasi 2 porsi tersedia sampai 10 Desember 2026."],
+  risks: ["Nasi bisa terbuang bila tidak dipakai hari ini."],
+  suggestions: ["Habiskan nasi hari ini atau bagikan."],
+  limitations: ["Hanya berdasarkan data yang dicatat."],
+};
+
+test("litellm: primary answer is reported as the primary alias", async () => {
+  useLiteLLM();
+  mockLiteLLM(groundedAnswer, { "x-litellm-model-group": "foodloop-primary", "x-litellm-attempted-fallbacks": "0" });
+  const data = await (await post(validBody)).json();
+  assert.equal(data.ok, true);
+  assert.equal(data.model, "foodloop-primary");
+});
+
+test("litellm: fallback answer is labelled as fallback, never as the primary", async () => {
+  useLiteLLM();
+  mockLiteLLM(groundedAnswer, { "x-litellm-model-group": "foodloop-ariaseta", "x-litellm-attempted-fallbacks": "1" });
+  const data = await (await post(validBody)).json();
+  assert.equal(data.ok, true);
+  assert.equal(data.model, "foodloop-ariaseta (cadangan untuk foodloop-primary)");
+});
+
+test("litellm: missing LiteLLM config is 503 even when GEMINI_API_KEY exists", async () => {
+  process.env.AI_PROVIDER = "litellm";
+  process.env.GEMINI_API_KEY = "test-key";
+  mockGemini(200, {});
+  const response = await post(validBody);
+  assert.equal(response.status, 503);
+  assert.equal(geminiCalls, 0);
 });
