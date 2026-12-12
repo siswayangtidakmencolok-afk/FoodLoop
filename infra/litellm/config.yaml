@@ -1,4 +1,3 @@
-
 model_list:
   - model_name: foodloop-primary
     litellm_params:
