@@ -6,14 +6,13 @@ model_list:
       api_key: os.environ/GEMINI_API_KEY
 
   - model_name: foodloop-ariaseta
-  litellm_params:
-    model: openai/deepseek-v4-flash
-    api_key: os.environ/ARIASETA_API_KEY
-    api_base: https://router.ariaseta.com/v1
+    litellm_params:
+      model: openai/deepseek-v4-flash
+      api_key: os.environ/ARIASETA_API_KEY
+      api_base: https://router.ariaseta.com/v1
 
   - model_name: foodloop-groq
     litellm_params:
-      # Groq's model id is "openai/gpt-oss-120b"; the groq/ prefix keeps it intact.
       model: groq/openai/gpt-oss-120b
       api_key: os.environ/GROQ_API_KEY
 
