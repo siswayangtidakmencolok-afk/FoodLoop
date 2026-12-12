@@ -1,6 +1,7 @@
 // Klien Gemini Interactions API. Hanya dipakai di server.
 // Satu-satunya file yang tahu URL, header, format body, dan format respons Gemini.
 // Referensi (diverifikasi 2026-12-09): https://aistudio.google.com/api-reference/interactions-api/create-interaction
+import type { GenerateResult } from "@/lib/ai-provider";
 import type { ExplainErrorCode, StructuredJsonRequest } from "@/lib/surplus-explainer";
 
 export const GEMINI_MODEL = "gemini-3.5-flash-lite";
@@ -8,7 +9,7 @@ export const GEMINI_INTERACTIONS_URL = "https://generativelanguage.googleapis.co
 const DEFAULT_TIMEOUT_MS = 20_000;
 const MAX_OUTPUT_TOKENS = 2048;
 
-export type GenerateResult = { ok: true; text: string } | { ok: false; error: ExplainErrorCode };
+export type { GenerateResult };
 
 /** Body Interactions API. `store: false`: interaksi tidak disimpan untuk dilanjutkan nanti. */
 export function buildInteractionBody(model: string, request: StructuredJsonRequest) {

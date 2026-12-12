@@ -16,6 +16,61 @@
 
 Hanya berisi perubahan yang benar-benar terjadi. Format: tanggal, perubahan, alasan.
 
+## 2026-12-12 — AI Workspace + integrasi Flowise lanjutan (belum di-commit)
+
+### Ditambahkan
+- AI Workspace (`/assistant`): satu percakapan untuk pertanyaan dokumen (Flowise) dan "Analisis surplus saya"
+  (API explain yang sudah ada). Sambutan + saran pertanyaan, Enter kirim / Shift+Enter baris baru,
+  percakapan baru, riwayat di sessionStorage, panel "Data Anda saat ini" (dihitung aplikasi), tautan Cek Foto.
+- Renderer Markdown aman (`src/lib/markdown.ts`, `components/assistant/markdown.tsx`), tanpa dependency dan tanpa HTML mentah.
+- Sesi Flowise lewat `chatId` (kontrak diverifikasi dari Flowise 3.1.3 terpasang).
+- Konteks Inventory opsional untuk pertanyaan dokumen: dihitung server dan ditandai sebagai fakta terverifikasi.
+- Sumber dokumen dapat dibuka-tutup; tanpa sumber → "Tidak ditemukan dokumen FoodLoop yang relevan".
+- `.env.local.example` (+ pengecualian `.gitignore`), `docs/foodloop/AI-INTEGRATION.md`.
+
+### Diubah
+- `KnowledgeAssistant` dan panel `SurplusExplainer` di halaman Assistant digantikan AI Workspace;
+  `DataUsed` dari `surplus-explainer.tsx` dipakai ulang. Kontrak API tidak berubah selain field tambahan
+  `chatId` dan `appData` pada `/api/knowledge/ask`.
+- Aturan untuk Flowise: "batas tersedia" bukan tanggal kedaluwarsa resmi; jangan menyimpulkan aman/berbahaya dari tanggal.
+
+## 2026-12-12 — Phase 5: integrasi, Reports, Cek Foto, QA (belum di-commit)
+
+### Ditambahkan
+- Knowledge (RAG) Assistant: `src/lib/flowise.ts`, `POST /api/knowledge/ask`, UI di halaman AI Assistant.
+  Jawaban tanpa `sourceDocuments` dilabeli "tanpa sumber dokumen".
+- Reports: `src/lib/report.ts` (aturan tetap, tanpa AI), halaman `/reports`.
+- Cek Foto Makanan: `src/lib/food-image.ts`, `POST /api/food-image/analyze` (LiteLLM, model vision terverifikasi),
+  halaman `/food-check`. Validasi isi file, batas 4 MB, penolakan klaim keamanan yang tak terbukti, peringatan statis.
+- `quantityByUnit` di Waste Insights; field `risks` di explainer; "Data yang dipakai" ditampilkan.
+- Test: inventory, insights, report, flowise, food-image (total 65).
+- `docs/foodloop/PHASE-5-AUDIT.md`, `docs/foodloop/PHASE-5-TEST-REPORT.md`.
+
+### Diperbaiki
+- Id ganda pada form Inventory saat form tambah dan edit tampil bersamaan.
+- Teks UI yang menyebut "Gemini" padahal provider dapat berupa LiteLLM.
+
+## 2026-12-12 — Phase 4: provider layer + LiteLLM (branch `feature/phase-4-provider-abstraction`)
+
+### Ditambahkan
+- `src/lib/ai-provider.ts`: antarmuka `AIProvider` dan pemilihan provider dari env server
+  (`AI_PROVIDER` = `gemini` (bawaan) | `litellm`). Provider tidak dikenal atau kredensial kurang = `not_configured`, tanpa fallback diam-diam.
+- `src/lib/litellm.ts`: klien LiteLLM (`/chat/completions`, `json_schema`, timeout 30 dtk). Model yang menjawab
+  dibaca dari header `x-litellm-model-group` / `x-litellm-attempted-fallbacks`; jawaban cadangan diberi label cadangan.
+- Test: `tests/litellm.test.ts`, `tests/ai-provider.test.ts`, 3 kasus LiteLLM di `tests/explain-route.test.ts`.
+
+### Diubah
+- Route explainer memakai `getAIProvider()`; field `model` = model yang benar-benar menjawab.
+- Pesan error dibuat netral provider ("layanan AI", bukan "Gemini").
+
+### Hasil verifikasi (lokal)
+- typecheck, lint, 36 test, build lulus.
+- LiteLLM per alias dengan `disable_fallbacks`: `foodloop-primary` dilayani endpoint Gemini `gemini-3.5-flash-lite`
+  (fallback 0); `foodloop-ariaseta` OK; `foodloop-groq` 404 (model id tanpa prefix `openai/`);
+  `foodloop-openrouter` 400 (`nvidia/nemotron3.5-super-vl` bukan model id valid).
+- Route `/api/assistant/explain` via LiteLLM: 2/2 HTTP 200, dilayani `foodloop-primary`.
+- Belum terverifikasi langsung: label fallback (mock fallback dinonaktifkan di proxy); Flowise Chatflow (kredensial kosong).
+
 ## 2026-12-10 — Phase 3: audit dan perbaikan (branch `feature/gemini-surplus-explainer`, belum di-commit)
 
 ### Diperbaiki

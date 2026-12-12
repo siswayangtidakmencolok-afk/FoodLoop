@@ -19,6 +19,8 @@ export type InventoryInsights = {
   withoutDate: number;
   /** Ringkasan surplus berisiko (kedaluwarsa + segera habis), per satuan. */
   atRiskByUnit: UnitTotal[];
+  /** Total seluruh kuantitas tercatat, per satuan. */
+  quantityByUnit: UnitTotal[];
 };
 
 /** Tanggal kalender lokal perangkat dalam format YYYY-MM-DD. */
@@ -45,10 +47,12 @@ export function computeInsights(items: FoodItem[], today: string): InventoryInsi
   const expiringSoon: ExpiringItem[] = [];
   const expired: FoodItem[] = [];
   const atRisk = new Map<string, UnitTotal>();
+  const allByUnit = new Map<string, UnitTotal>();
   let withoutDate = 0;
 
   for (const item of items) {
     categoryCounts.set(item.category, (categoryCounts.get(item.category) ?? 0) + 1);
+    addToUnit(allByUnit, item);
 
     if (!item.availableUntil) {
       withoutDate += 1;
@@ -59,10 +63,7 @@ export function computeInsights(items: FoodItem[], today: string): InventoryInsi
     else if (daysLeft <= EXPIRING_SOON_DAYS) expiringSoon.push({ item, daysLeft });
     else continue;
 
-    const total = atRisk.get(item.unit) ?? { unit: item.unit, quantity: 0, count: 0 };
-    total.quantity += item.quantity;
-    total.count += 1;
-    atRisk.set(item.unit, total);
+    addToUnit(atRisk, item);
   }
 
   return {
@@ -73,8 +74,21 @@ export function computeInsights(items: FoodItem[], today: string): InventoryInsi
     expiringSoon: expiringSoon.sort((a, b) => a.daysLeft - b.daysLeft),
     expired: expired.sort((a, b) => (a.availableUntil ?? "").localeCompare(b.availableUntil ?? "")),
     withoutDate,
-    atRiskByUnit: [...atRisk.values()]
-      .map((t) => ({ ...t, quantity: Math.round(t.quantity * 1000) / 1000 }))
-      .sort((a, b) => a.unit.localeCompare(b.unit)),
+    atRiskByUnit: sortedUnitTotals(atRisk),
+    quantityByUnit: sortedUnitTotals(allByUnit),
   };
+}
+
+function addToUnit(totals: Map<string, UnitTotal>, item: FoodItem) {
+  const total = totals.get(item.unit) ?? { unit: item.unit, quantity: 0, count: 0 };
+  total.quantity += item.quantity;
+  total.count += 1;
+  totals.set(item.unit, total);
+}
+
+/** Pembulatan 3 desimal menghilangkan galat float (mis. 0.1 + 0.2). */
+function sortedUnitTotals(totals: Map<string, UnitTotal>): UnitTotal[] {
+  return [...totals.values()]
+    .map((t) => ({ ...t, quantity: Math.round(t.quantity * 1000) / 1000 }))
+    .sort((a, b) => a.unit.localeCompare(b.unit));
 }
