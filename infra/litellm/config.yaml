@@ -1,0 +1,31 @@
+model_list:
+  - model_name: foodloop-primary
+    litellm_params:
+      model: gemini/gemini-3.5-flash-lite
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: foodloop-ariaseta
+    litellm_params:
+      model: openai/deepseek-v4-flash
+      api_key: os.environ/ARIASETA_API_KEY
+      api_base: https://router.ariaseta.com/v1
+
+  - model_name: foodloop-groq
+    litellm_params:
+      model: groq/openai/gpt-oss-120b
+      api_key: os.environ/GROQ_API_KEY
+
+  - model_name: foodloop-openrouter
+    litellm_params:
+      model: openrouter/nvidia/nemotron-3.5-super-vl
+      api_key: os.environ/OPENROUTER_API_KEY
+
+router_settings:
+  fallbacks:
+    - foodloop-primary:
+        - foodloop-ariaseta
+        - foodloop-groq
+        - foodloop-openrouter
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
