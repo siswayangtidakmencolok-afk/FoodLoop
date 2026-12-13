@@ -22,3 +22,6 @@ Before working, read `docs/foodloop/` (README, ROADMAP, PHASES, AI_GUIDE). Work 
 task per request, stay inside the current phase, run `npx tsc --noEmit`, `npm run lint` and
 `npm run build` before claiming success, and log notable changes in `docs/foodloop/CHANGELOG.md`.
 Never put secrets in the repo or in `NEXT_PUBLIC_` variables.
+AI/RAG claims need live evidence (see `docs/foodloop/AI-INTEGRATION.md`): a Playground answer or a
+successful fallback is not proof that retrieval or the primary provider works. Before committing, check
+`git status` for untracked files that committed code imports.
