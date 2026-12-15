@@ -1,0 +1,33 @@
+# FoodLoop Food Vision — Dataset Audit Configuration
+dataset:
+  name: "AgriFreshNET"
+  version: "Mendeley Data Version 1"
+  doi: "10.17632/42m5tb7yv9.1"
+  license: "CC BY 4.0"
+
+supported_extensions:
+  - ".jpg"
+  - ".jpeg"
+  - ".png"
+  - ".webp"
+
+duplicate_detection:
+  phash_size: 8
+  phash_hamming_threshold: 6
+  enable_near_duplicate_check: true
+
+labels:
+  canonical_freshness:
+    - "fresh"
+    - "semi_fresh"
+    - "rotten"
+  aliases:
+    fresh: ["fresh", "segar", "good", "healthy", "ripe"]
+    semi_fresh: ["semi_fresh", "semi-fresh", "semifresh", "medium", "moderate", "aging"]
+    rotten: ["rotten", "busuk", "spoiled", "bad", "decayed", "overripe", "moldy"]
+
+outputs:
+  inventory_csv: "manifests/dataset-inventory.csv"
+  quarantine_csv: "manifests/quarantine.csv"
+  class_distribution_csv: "reports/class-distribution.csv"
+  audit_report_md: "reports/dataset-audit.md"
