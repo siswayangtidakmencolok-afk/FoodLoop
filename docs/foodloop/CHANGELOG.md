@@ -1,3 +1,49 @@
+## 2026-12-13 - Phase 5B: fondasi baseline Food Vision (branch `feature/food-vision-dataset`)
+
+### Ditambahkan (modul training, belum ada training yang dijalankan)
+- `ml/food-vision/src/food_vision/training_spec.py`: bagian tanpa PyTorch - pemuatan split
+  `train.csv`/`val.csv` saja (`test.csv` ditolak oleh loader training), pemetaan kelas
+  `fresh/semi_fresh/rotten`, pengecekan izolasi train/val, cek keberadaan file gambar,
+  metrik (accuracy, macro precision/recall/F1, F1 per kelas, confusion matrix), dan
+  metadata versioning model.
+- `ml/food-vision/src/food_vision/training.py`: MobileNetV3-Small transfer learning dengan
+  bobot ImageNet, augmentasi hanya untuk train, validasi deterministik, dataset lazy
+  (satu gambar per `__getitem__`), DataLoader dengan worker terbatas, checkpoint
+  `best.pt`/`last.pt` + resume, `history.json`, `config.json`, dan `model-metadata.json`.
+  PyTorch diimpor di dalam fungsi supaya modul tetap bisa diimpor di laptop tanpa torch.
+- `ml/food-vision/configs/training.yaml`: preset `smoke` (48 gambar/kelas, 1 epoch) dan `baseline`.
+- `ml/food-vision/notebooks/train_baseline_mobilenetv3.ipynb`: notebook Google Colab yang
+  memasang dan memverifikasi torch/torchvision sendiri, memvalidasi split, menjalankan smoke,
+  lalu baseline hanya jika `APPROVED_TO_TRAIN = True`; evaluasi test di balik `EVALUATE_TEST`.
+- `ml/food-vision/tests/test_training_spec.py`: 15 tes (split, pemetaan kelas, metrik, metadata,
+  struktur notebook, impor tanpa torch).
+
+### Hasil verifikasi
+- `python -m pytest tests/ -q` di `ml/food-vision`: 33 passed (18 tes lama + 15 tes baru).
+- Split nyata v2: train 9.846 (3267/3279/3300), val 2.113 (700/703/710), overlap path 0,
+  overlap source group 0, 40 sampel path gambar ditemukan semua.
+- PyTorch tidak dipasang di laptop. Model belum dilatih, jadi belum ada checkpoint nyata.
+
+## 2026-12-12 — Phase 5: RAG terverifikasi, Cek Foto, regresi (branch `feature/phase-4-provider-abstraction`, belum di-commit)
+
+### Flowise / Qdrant (konfigurasi chatflow, backup di luar repo)
+- Node Qdrant: dimensi 3972 → 3072 (sesuai koleksi `fodloop-knowledge` dan output `gemini-embedding-001` yang diukur).
+- Prompt respons kini memuat `{context}`. Sebelumnya tidak ada, sehingga potongan dokumen tidak pernah sampai ke model.
+- Return Source Documents diaktifkan; metadata loader PDF diperbaiki (JSON valid + `source_title`).
+- Upsert: point 0 → 18. Retrieval diuji live: pertanyaan dokumen dijawab dari bagian 4; pertanyaan di luar dokumen diberi label "belum dibahas dokumen".
+
+### Aplikasi
+- `src/lib/knowledge-coverage.ts`: badge "Berdasarkan dokumen FoodLoop" / "Dokumen tidak memuat jawaban" / "Tanpa dokumen FoodLoop". Retriever selalu mengembalikan topK potongan, jadi jumlah sumber saja tidak cukup.
+- Judul sumber memakai `source_title`; placeholder loader `"blob"` diabaikan.
+- Cek Foto: urutan hasil (terlihat → kemungkinan masalah → tidak dapat dipastikan → pertanyaan → langkah), pertanyaan tetap tentang lama simpan/suhu/penanganan, dan peringatan pemeriksaan langsung (aturan di kode).
+
+### Verifikasi
+- typecheck, lint, test 79/79, build, `git diff --check`: lulus.
+- Browser E2E live (Flowise + Qdrant + LiteLLM): 40/40 lulus.
+
+### Catatan
+- `main` di GitHub (b7efd5f) tidak memuat file baru yang belum di-track (mis. `ai-provider.ts`, `flowise.ts`, `assistant-workspace.tsx`) padahal file yang di-commit mengimpornya.
+
 ## 2026-12-10 — Redesign UI premium orange (branch `feature/premium-orange-ui`)
 
 ### Diubah
