@@ -12,6 +12,7 @@ FRESHNESS_ALIASES: dict[str, str] = {
     "good": "fresh",
     "healthy": "fresh",
     "ripe": "fresh",
+    "semi fresh": "semi_fresh",
     "semi_fresh": "semi_fresh",
     "semi-fresh": "semi_fresh",
     "semifresh": "semi_fresh",
@@ -31,6 +32,8 @@ AUGMENTATION_PATTERNS = re.compile(
     r"(?:_aug|_rot\d*|_flip|_blur|_bright|_crop|_noise|_zoom|_shift|_mirror|augmented|aug_)",
     re.IGNORECASE,
 )
+
+SEMI_FRESH_PATTERN = re.compile(r"(?<![a-z0-9])semi[\s_-]*fresh(?![a-z0-9])", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -54,20 +57,36 @@ def _extract_tokens(text: str) -> list[str]:
 def _match_freshness_in_text(text: str) -> set[str]:
     lower = text.lower()
     found: set[str] = set()
-    # Check multi-word / hyphenated aliases (e.g. semi-fresh) first and mask them
-    # so "semi-fresh" does not also match "fresh".
-    for alias in ("semi_fresh", "semi-fresh", "semifresh"):
-        pattern = rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])"
-        if re.search(pattern, lower):
-            found.add("semi_fresh")
-            lower = re.sub(pattern, " ", lower)
+    # Check multi-word / space / hyphen / underscore semi-fresh forms FIRST and mask them
+    # so "Semi Fresh" or "semi-fresh" does not also match "fresh".
+    if SEMI_FRESH_PATTERN.search(lower):
+        found.add("semi_fresh")
+        lower = SEMI_FRESH_PATTERN.sub(" ", lower)
 
     for alias, canon in FRESHNESS_ALIASES.items():
-        if canon == "semi_fresh":
+        if alias in ("semi fresh", "semi_fresh", "semi-fresh", "semifresh"):
             continue
         if re.search(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", lower):
             found.add(canon)
     return found
+
+
+def extract_authoritative_folder_label(relative_path: str) -> tuple[str, str]:
+    """Extract normalized freshness label using the top-level folder path as authoritative.
+
+    Returns (folder_name, normalized_label) where normalized_label is one of:
+    'fresh', 'semi_fresh', 'rotten', 'unknown', 'conflicting'.
+    """
+    parts = Path(relative_path.replace("\\", "/")).parts
+    if len(parts) < 2:
+        return ("<root>", "unknown")
+    folder = parts[0]
+    matches = _match_freshness_in_text(folder)
+    if len(matches) == 0:
+        return (folder, "unknown")
+    if len(matches) > 1:
+        return (folder, "conflicting")
+    return (folder, next(iter(matches)))
 
 
 def analyze_labels(

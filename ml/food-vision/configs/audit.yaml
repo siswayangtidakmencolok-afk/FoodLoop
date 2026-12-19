@@ -14,7 +14,7 @@ supported_extensions:
 duplicate_detection:
   phash_size: 8
   phash_hamming_threshold: 6
-  enable_near_duplicate_check: true
+  enable_near_duplicate_check: false
 
 labels:
   canonical_freshness:

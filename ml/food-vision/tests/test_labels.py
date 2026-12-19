@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from food_vision.labels import analyze_labels
+from food_vision.labels import analyze_labels, extract_authoritative_folder_label
 from food_vision.reports import write_audit_report_md
 
 
@@ -14,9 +14,24 @@ def test_label_normalization_and_conflicts():
     assert fresh.normalized_label == "fresh"
     assert fresh.is_quarantined is False
 
-    semi = analyze_labels("Banana/Semi-Fresh/b_02.png")
-    assert semi.normalized_label == "semi_fresh"
-    assert semi.is_quarantined is False
+    for semi_path in [
+        "Banana/Semi-Fresh/b_02.png",
+        "Semi Fresh Bittermelon ( 3-5)/img_1.jpg",
+        "Semi fresh Orange(9-20)/img_2.jpg",
+        "Semi_Fresh eggplant(4-8)/img_3.jpg",
+    ]:
+        semi = analyze_labels(semi_path)
+        assert semi.normalized_label == "semi_fresh", f"Failed for {semi_path}"
+        assert semi.is_quarantined is False
+
+
+def test_authoritative_folder_label():
+    assert extract_authoritative_folder_label("Fresh Banana(1-4)/a.jpg") == ("Fresh Banana(1-4)", "fresh")
+    assert extract_authoritative_folder_label("Semi Fresh Papaya(4-7)/a.jpg") == ("Semi Fresh Papaya(4-7)", "semi_fresh")
+    assert extract_authoritative_folder_label("Semi fresh banana(4-7)/a.jpg") == ("Semi fresh banana(4-7)", "semi_fresh")
+    assert extract_authoritative_folder_label("Semi_Fresh eggplant(4-8)/a.jpg") == ("Semi_Fresh eggplant(4-8)", "semi_fresh")
+    assert extract_authoritative_folder_label("Rotten Tomato(24-35)/a.jpg") == ("Rotten Tomato(24-35)", "rotten")
+    assert extract_authoritative_folder_label("UnknownFolder/a.jpg") == ("UnknownFolder", "unknown")
 
     rotten = analyze_labels("tomato/rotten_aug_01.jpg")
     assert rotten.normalized_label == "rotten"
