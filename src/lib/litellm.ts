@@ -8,6 +8,13 @@ export const DEFAULT_LITELLM_MODEL = "foodloop-primary";
 const DEFAULT_TIMEOUT_MS = 30_000;
 const MAX_OUTPUT_TOKENS = 2048;
 
+/**
+ * `deepseek-v4-flash` adalah model reasoning. Dengan effort default ia memakai ~1.800-3.300 token untuk
+ * reasoning di dalam `max_tokens`, sehingga `finish_reason` menjadi `length` dan JSON terpotong.
+ * "none" mematikan reasoning (terukur: reasoning_tokens=0, finish_reason=stop); "low" masih terpotong.
+ */
+const REASONING_EFFORT = "none";
+
 export function chatCompletionsUrl(baseUrl: string): string {
   return `${baseUrl.replace(/\/+$/, "")}/chat/completions`;
 }
@@ -33,6 +40,7 @@ export function buildChatBody(model: string, request: StructuredJsonRequest, ima
       json_schema: { name: "foodloop_response", schema: request.schema },
     },
     max_tokens: MAX_OUTPUT_TOKENS,
+    reasoning_effort: REASONING_EFFORT,
   };
 }
 

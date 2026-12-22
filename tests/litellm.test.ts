@@ -31,6 +31,13 @@ test("body: alias model, system + user messages, json_schema response_format", (
   assert.deepEqual(body.response_format.json_schema.schema, { type: "object" });
 });
 
+test("body: reasoning is disabled so a reasoning model cannot truncate its own answer", () => {
+  // deepseek-v4-flash memakai ~1.800-3.300 token reasoning di dalam max_tokens pada effort default,
+  // sehingga finish_reason=length dan JSON terpotong. reasoning_effort "none" mematikannya.
+  assert.equal(buildChatBody("foodloop-primary", request).reasoning_effort, "none");
+  assert.equal(buildChatBody("foodloop-primary", request, { mimeType: "image/jpeg", base64: "AAAA" }).reasoning_effort, "none");
+});
+
 test("extract: content, truncated, empty, garbage", () => {
   assert.deepEqual(extractChatText(answer(' {"a":1} ')), { ok: true, text: '{"a":1}' });
   assert.deepEqual(extractChatText(answer("{}", "length")), { ok: false, error: "ai_incomplete" });

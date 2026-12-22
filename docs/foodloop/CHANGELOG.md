@@ -1,3 +1,171 @@
+## 2026-12-20 - AI lokal: Ariaseta-only, surplus & RAG terbukti end-to-end (branch `feature/food-vision-dataset`)
+
+### Akar masalah yang terbukti
+- **Analisis surplus `502 ai_network`**: `AI_PROVIDER=litellm` dengan `LITELLM_BASE_URL=http://localhost:4000/v1`,
+  tetapi tidak ada proses mendengarkan port 4000. Bukan bug kode, melainkan layanan lokal yang tidak berjalan.
+- **Kebijakan provider dilanggar**: `infra/litellm/config.yaml` menjadikan Gemini primary dan merangkai tiga
+  fallback berbayar (ariaseta → groq → openrouter), bertentangan dengan keputusan Ariaseta-only.
+- **Reasoning token menghabiskan anggaran jawaban**: `deepseek-v4-flash` adalah model reasoning. Dengan
+  `max_tokens: 2048` dan effort default, `reasoning_tokens` 1.821-3.284 sehingga `finish_reason=length`
+  dan JSON terpotong (dipetakan ke `ai_incomplete`). `reasoning_effort: "low"` masih terpotong;
+  hanya `"none"` yang menghasilkan `reasoning_tokens=0` dan `finish_reason=stop`.
+- **RAG Flowise 500 `Access to this host is denied by policy`**: Flowise 3.1.3 punya deny list SSRF
+  (`flowise-components/dist/src/httpSecurity.js`) yang memblokir `localhost`/`127.0.0.0/8`. Node
+  "OpenAI Custom Model" memanggil `http://localhost:4000/v1`, jadi setiap prediksi ditolak meski proxy hidup.
+
+### Diubah
+- `infra/litellm/config.yaml`: Ariaseta-only (`foodloop-primary` dan `foodloop-ariaseta` →
+  `openai/deepseek-v4-flash` @ `https://router.ariaseta.com/v1`), `allowed_openai_params: ["reasoning_effort"]`,
+  `groq`/`openrouter`/`router_settings.fallbacks` dihapus.
+- `src/lib/litellm.ts`: `buildChatBody()` mengirim `reasoning_effort: "none"`.
+- `src/lib/ai-provider.ts`: hanya provider `litellm`; default berubah dari `gemini` ke `litellm`; nilai lain
+  ditolak dengan `not_configured` (bukan dialihkan diam-diam).
+- `src/lib/gemini.ts`, `tests/gemini.test.ts`: dihapus (tidak ada lagi jalur chat non-Ariaseta).
+- `src/lib/surplus-explainer.ts`, `src/components/assistant/assistant-workspace.tsx`: komentar usang diperbarui.
+
+### Test yang benar-benar dijalankan
+- `npx tsc --noEmit`: lulus.
+- `npm test`: **75 passed, 0 failed** (sebelumnya 67; `gemini.test.ts` 7 kasus dihapus, 15 kasus baru ditambahkan).
+- `npm run lint`: lulus. `npm run build`: lulus.
+- Kasus regresi baru: `reasoning_effort` ada di body; `reasoning_effort` juga saat ada gambar;
+  `finish_reason=length` → 502 `ai_incomplete` tanpa JSON parsial; provider tak terjangkau → 502 `ai_network`
+  dengan pesan aman; `GEMINI_API_KEY` sendirian tidak lagi mengonfigurasi provider; `AI_PROVIDER` kosong
+  memakai litellm; gemini/openai/groq/openrouter ditolak; alias fallback tetap dilaporkan sebagai cadangan.
+
+### Verifikasi manual (lokal, bukan production)
+- Proxy LiteLLM dari venv `fastapi==0.115.14` di port 4000; `POST /v1/chat/completions` (`foodloop-primary`,
+  `reasoning_effort: "none"`) → 200, `finish_reason: stop`, header `x-litellm-model-group: foodloop-primary`.
+- `POST http://127.0.0.1:3000/api/assistant/explain` dengan 3 item Inventory → **200 dalam 9,3 detik**,
+  `model: foodloop-primary`, ringkasan dan saran memakai angka yang benar (4 porsi, 2 liter, 3 ikat).
+- `POST /api/knowledge/ask` dengan Inventory + pertanyaan prioritas → **200 dalam 14,6 detik**, 4 sumber
+  dokumen (`FoodLoop AI Knowledge Base v1.0` hlm. 2/3/4), jawaban memisahkan fakta aplikasi, isi dokumen,
+  dan rekomendasi, serta menyatakan dokumen belum membahas urutan prioritas.
+- `POST /api/knowledge/ask` **tanpa** Inventory → 200, `appData: null`, dan AI menyatakan data Inventory
+  tidak disertakan (tidak mengarang total/angka).
+
+### Catatan
+- Script peluncur lokal (di luar repo, tidak di-commit): `C:\Users\ASUS\FoodLoop-data\start-litellm.ps1`
+  dan `start-flowise.ps1`. `HTTP_SECURITY_CHECK=false` di launcher Flowise **hanya untuk lokal**;
+  mematikan proteksi SSRF karena Flowise memanggil `localhost`. Jangan dipakai di Railway/production.
+- Embedder Flowise masih `gemini-embedding-001` (node embedding untuk retrieval, bukan provider chat).
+  Perlu keputusan pengguna apakah ini termasuk larangan "provider lain".
+- Tidak ada commit, push, merge, atau deploy. File untracked (`.agents/`, `.claude/`, `skills-lock.json`,
+  `ml/food-vision/*`) dipertahankan.
+- Blocker tersisa: `LITELLM_MASTER_KEY` belum ada di `.env.local`; launcher memakai `LITELLM_API_KEY`
+  sebagai master key. Perlu ditambahkan manual bila ingin nilai berbeda.
+- **Computer Vision V3 tidak diklaim siap integrasi.** Class mapping V3 masih `BLOCKED`
+  (menunggu eksekusi verifier di Colab dengan prepared-v3 asli).
+
+## 2026-12-20 - Phase 5C: notebook Colab untuk verifikasi class order V3 (branch `feature/food-vision-dataset`)
+
+### Ditambahkan
+- `ml/food-vision/notebooks/verify_v3_class_order_colab.ipynb` (18 cell): mount Google Drive,
+  pre-check jumlah baris `train.csv`/`val.csv` terhadap `train_images: 9817` /
+  `validation_images: 1942` milik checkpoint **sebelum** inference, ekstraksi bundle verifier
+  dengan pin SHA-256 per file, preflight `torch.load(..., weights_only=True)`, dry run, satu
+  forward pass, lalu verifikasi ulang SHA-256 checkpoint setelah run.
+- Bundle `foodloop-verifier.zip` (6 file, 21.805 byte) berisi hanya modul yang dibutuhkan
+  verifier: `__init__.py`, `training_spec.py`, `training.py`, `inference.py`,
+  `class_order_verification.py`, `verify_v3_class_order.py`. Dibuat karena verifier belum ada di
+  `origin/main` (`origin/main` = `b7efd5f`, tidak memuat `ml/food-vision/src/food_vision`).
+- README `ml/food-vision`: subbagian "Running it in Google Colab" + baris notebook di tabel file.
+
+### Hasil verifikasi (dijalankan di laptop, tanpa torch)
+- `python -m pytest tests/ -q`: 67 passed.
+- Semua 8 code cell notebook lolos `compile()` (0 syntax error), notebook valid `nbformat 4`.
+- Gate identitas direplikasi lokal dengan `prepared-v2`: `{'train': 9846, 'val': 2113}` ->
+  `mismatch: ['train', 'val']`, run dihentikan sesuai desain.
+- Ekstraksi `foodloop-verifier.zip` ke direktori kosong: 6/6 file cocok dengan pin SHA-256, dan
+  `verify_v3_class_order.py --dry-run` berjalan dari hasil ekstraksi (exit 0, 2.113 baris,
+  0 gambar hilang) - membuktikan bundle cukup tanpa clone repo.
+- Resolusi `relative_path` contoh (`Fresh Banana(1-4)/Banana (5).jpeg`) terhadap image root: OK.
+
+### Catatan
+- Checkpoint asli tidak diubah; notebook hanya membaca dan membandingkan SHA-256 sebelum/sesudah.
+- Tidak ada training, commit, push, deploy, atau perubahan integrasi Food Check.
+- Status: **siap dieksekusi di Colab**, skor kedua kandidat masih belum diketahui.
+- Blocker tersisa: `AgriFreshNET-prepared-v3` (9817/1942) dan artefak epoch 5 hanya ada di
+  Google Drive; jalur Drive di cell 2 notebook harus disesuaikan dengan layout Drive sebenarnya.
+
+## 2026-12-20 - Phase 5C: status training V3 & gate dataset prepared-v3 (branch `feature/food-vision-dataset`)
+
+### Temuan
+- Checkpoint yang ada tetap `v3-frozen-epoch3/best_checkpoint.pt`, `epoch: 3`, SHA-256
+  `12a4973d440816d58153f71abf492cb6bdba1feed2f90026b8eabb299434226c`, `classes =
+  ['fresh','rotten','semi_fresh']`, `best_validation_macro_f1 = 0.9063059457380639`.
+- `config` di dalam checkpoint menyatakan training target 5 epoch, `dataset: 'AgriFreshNET
+  prepared-v3'`, `train_images: 9817`, `validation_images: 1942`, `seed: 42`, `started_utc:
+  2026-12-19T05:29:51Z`. Jadi checkpoint ini adalah epoch 3 dari rencana 5 epoch.
+- **Tidak ada** bukti epoch 4/5, `last.pt`, `history.json`, `model-metadata.json`, atau log
+  training di laptop ini. `AgriFreshNET-prepared-v3` juga tidak ada di disk; yang ada hanya
+  `prepared-v1` (9844/2113/2112) dan `prepared-v2` (9846/2113/2110), keduanya tidak cocok
+  dengan 9817/1942.
+- Google Drive tidak ter-mount di mesin ini (tidak ada drive letter Drive/rclone), sehingga
+  keberadaan artefak di Drive tidak dapat diverifikasi dari sini.
+
+### Ditambahkan
+- `class_order_verification.check_dataset_identity()`: membandingkan ukuran split yang dimuat
+  dengan `train_images`/`validation_images` milik checkpoint, lalu melaporkan `mismatches`.
+- `verify_v3_class_order.py`: gate identitas dataset berbasis pembacaan metadata checkpoint
+  tanpa torch (`read_checkpoint_metadata`, unpickler yang menolak semua kelas non-builtin).
+  Skrip **menolak menskor (exit 3)** bila split tidak cocok, dengan opsi
+  `--allow-dataset-mismatch` hanya untuk diagnostik. Gate dijalankan sebelum forward pass.
+- Laporan Markdown kini memuat bagian `## Dataset identity` dengan peringatan eksplisit.
+
+### Hasil verifikasi
+- `python -m pytest tests/ -q` di `ml/food-vision`: 67 passed (37 lama + 30 baru).
+- `verify_v3_class_order.py --dry-run`: 2.113 baris `val.csv`, 0 gambar hilang, tanpa torch.
+- `verify_v3_class_order.py` tanpa argumen: gate menolak dengan
+  `train: checkpoint trained on 9817, loaded split has 9846` dan
+  `val: checkpoint trained on 1942, loaded split has 2113`, exit 3. Sebelum gate ditambahkan,
+  skrip hanya berhenti karena torch tidak terpasang.
+- Skor kedua kandidat pemetaan **masih belum diketahui**.
+
+### Catatan
+- Checkpoint asli tidak diubah dan tidak disalin.
+- Status pekerjaan: **BLOCKED** pada `AgriFreshNET-prepared-v3` dan artefak epoch 5.
+- Langkah berikutnya: pindahkan `AgriFreshNET-prepared-v3`, `best_checkpoint.pt` final, dan
+  log/history dari Drive ke `C:\Users\ASUS\FoodLoop-data`, lalu jalankan ulang verifikasi.
+
+## 2026-12-13 - Phase 5C: prosedur verifikasi empiris class order Food Vision V3 (branch `feature/food-vision-dataset`)
+
+### Konteks
+Checkpoint `v3-frozen-epoch3/best_checkpoint.pt` menyimpan
+`classes = ['fresh', 'rotten', 'semi_fresh']`, sedangkan `training_spec.CANONICAL_LABELS` dan
+`inference.V3_CLASS_ORDER` adalah `('fresh', 'semi_fresh', 'rotten')`. Tidak ada kode di repo
+yang menulis field `classes` tersebut, jadi urutan aslinya belum terbukti. Jika urutan checkpoint
+yang benar, prediksi `semi_fresh` dan `rotten` saat ini tertukar. Karena itu urutan kelas tidak
+diasumsikan, melainkan diuji secara empiris pada split validasi.
+
+### Ditambahkan (alat verifikasi, belum dijalankan dengan model nyata)
+- `ml/food-vision/src/food_vision/class_order_verification.py`: inti perbandingan tanpa PyTorch.
+  Satu forward pass menghasilkan top-1 index, lalu kedua kandidat pemetaan dinilai dari index
+  yang sama sehingga selisih skor hanya berasal dari pemetaan label. Menyediakan
+  `validate_class_order`, `CandidateOrder`, `candidate_orders`, `top1_indices`,
+  `predict_labels`, `score_candidate`, `select_winner`, `compare_candidates`, `render_markdown`.
+- `ml/food-vision/scripts/verify_v3_class_order.py`: CLI yang memuat checkpoint **read-only**,
+  memuat `val.csv` (atau `test.csv` dengan `--split test`), menjalankan satu forward pass
+  deterministik (`model.eval()`, `torch.no_grad()`, transform eval tanpa augmentasi, tanpa
+  shuffle), lalu menulis laporan Markdown + JSON. `--dry-run` memvalidasi path dan CSV tanpa
+  torch. Jika torch tidak ada, skrip berhenti dengan pesan jelas dan tidak memasang apa pun.
+- `ml/food-vision/tests/test_class_order_verification.py`: 26 tes tanpa PyTorch (permutasi,
+  dedup kandidat, argmax dan tie, kedua pemetaan, confusion matrix, tie verdict, render laporan).
+
+### Hasil verifikasi
+- `python -m pytest tests/ -q` di `ml/food-vision`: 63 passed (37 lama + 26 baru).
+- `python scripts/verify_v3_class_order.py --dry-run`: 2.113 baris `val.csv` terbaca,
+  semua 2.113 file gambar ditemukan, tidak ada yang diskor.
+- `python scripts/verify_v3_class_order.py`: berhenti terkontrol karena `torch` tidak terpasang
+  di laptop. Skor kedua pemetaan **belum diketahui** dan belum diklaim.
+
+### Catatan
+- Checkpoint asli tidak diubah; laporan ditulis ke direktori terpisah dan skrip menolak menulis
+  di atas file checkpoint.
+- `scripts/audit_dataset.py` sengaja belum diperbaiki (di luar blocker integrasi).
+- `inference.py` dan `tests/test_inference.py` belum diubah; keduanya menunggu hasil verifikasi.
+- Direktori `ml/food-vision/reports/` belum ada dan belum masuk `.gitignore`; laporan hasil
+  torch akan muncul sebagai file untracked sampai diputuskan.
+
 ## 2026-12-13 - Phase 5B: fondasi baseline Food Vision (branch `feature/food-vision-dataset`)
 
 ### Ditambahkan (modul training, belum ada training yang dijalankan)

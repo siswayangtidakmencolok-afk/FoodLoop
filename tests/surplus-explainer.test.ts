@@ -37,7 +37,7 @@ test("request: rejects non-object, invalid today, non-array items, invalid item"
   assert.deepEqual(parseExplainRequest(withBadItem), { ok: false, error: "invalid_request" });
 });
 
-test("request: empty inventory has its own code so Gemini is never called", () => {
+test("request: empty inventory has its own code so the provider is never called", () => {
   assert.deepEqual(parseExplainRequest({ items: [], today }), { ok: false, error: "empty_inventory" });
 });
 

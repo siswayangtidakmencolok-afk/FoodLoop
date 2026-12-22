@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { ACCEPTED_TYPES, FOLLOW_UP_QUESTIONS, MAX_IMAGE_BYTES, needsPhysicalCheck, type FoodImageAnalysis, type FoodImageResponse } from "@/lib/food-image";
+import type { FoodVisionClass, FoodVisionPrediction, FoodVisionResult } from "@/lib/food-vision-client";
 
 type State =
   | { status: "empty" }
@@ -8,6 +9,19 @@ type State =
   | { status: "analyzing" }
   | { status: "error"; message: string }
   | { status: "done"; analysis: FoodImageAnalysis; model: string };
+
+type VisionState =
+  | { status: "idle" }
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "done"; prediction: FoodVisionPrediction };
+
+const CLASS_LABEL: Record<FoodVisionClass, string> = {
+  fresh: "Segar (fresh)",
+  semi_fresh: "Setengah segar (semi_fresh)",
+  rotten: "Busuk / rusak (rotten)",
+};
+const UNCERTAINTY_LABEL = { low: "Rendah", medium: "Sedang", high: "Tinggi" } as const;
 
 const muted = "text-sm text-[var(--muted)]";
 const LEVEL_LABEL = { rendah: "Rendah", sedang: "Sedang", tinggi: "Tinggi" } as const;
@@ -35,6 +49,7 @@ export function FoodImageCheck() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [state, setState] = useState<State>({ status: "empty" });
+  const [visionState, setVisionState] = useState<VisionState>({ status: "idle" });
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
@@ -53,12 +68,14 @@ export function FoodImageCheck() {
     setFile(next);
     setPreview(URL.createObjectURL(next));
     setState({ status: "selected" });
+    setVisionState({ status: "idle" });
   }
 
   function clear() {
     setFile(null);
     setPreview(null);
     setState({ status: "empty" });
+    setVisionState({ status: "idle" });
   }
 
   async function analyze() {
@@ -75,7 +92,21 @@ export function FoodImageCheck() {
     }
   }
 
-  const busy = state.status === "analyzing";
+  async function classifyV3() {
+    if (!file) return;
+    setVisionState({ status: "loading" });
+    try {
+      const form = new FormData();
+      form.append("image", file);
+      const response = await fetch("/api/food-vision/predict", { method: "POST", body: form });
+      const data = (await response.json()) as FoodVisionResult;
+      setVisionState(data.ok ? { status: "done", prediction: data.prediction } : { status: "error", message: data.message });
+    } catch {
+      setVisionState({ status: "error", message: "Tidak dapat menghubungi layanan Food Vision V3." });
+    }
+  }
+
+  const busy = state.status === "analyzing" || visionState.status === "loading";
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[.9fr_1.1fr]">
       <section className="surface-card space-y-4" aria-labelledby="photo-heading">
@@ -94,7 +125,8 @@ export function FoodImageCheck() {
           </label>
         )}
         <div className="flex flex-wrap gap-2">
-          {file && <button type="button" className="button-primary" disabled={busy} onClick={analyze}>{busy ? "Menganalisis…" : "Analisis foto"}</button>}
+          {file && <button type="button" className="button-primary" disabled={busy} onClick={analyze}>{state.status === "analyzing" ? "Menganalisis…" : "Analisis foto"}</button>}
+          {file && <button type="button" className="button-secondary" disabled={busy} onClick={classifyV3}>{visionState.status === "loading" ? "Mengklasifikasi…" : "Klasifikasi V3 (ONNX)"}</button>}
           {file && <button type="button" className="button-secondary" disabled={busy} onClick={() => inputRef.current?.click()}>Ganti foto</button>}
           {file && <button type="button" className="button-secondary" disabled={busy} onClick={clear}>Hapus foto</button>}
         </div>
@@ -102,6 +134,26 @@ export function FoodImageCheck() {
 
       <section className="space-y-4" aria-live="polite">
         <SafetyNotice />
+        {visionState.status === "loading" && <p role="status" className="surface-card text-sm text-[var(--muted)]">Model Food Vision V3 (ONNX) sedang memproses foto…</p>}
+        {visionState.status === "error" && <div role="alert" className="status-danger text-sm"><p className="font-semibold">Klasifikasi Food Vision V3 tidak tersedia</p><p className="mt-1">{visionState.message} Anda tetap dapat menggunakan Analisis foto (AI).</p></div>}
+        {visionState.status === "done" && (
+          <article className="surface-card space-y-3" aria-labelledby="vision-v3-result">
+            <p className="inline-flex rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold uppercase tracking-wide text-[#9a3412]">
+              Model CV · {visionState.prediction.model_version} · {visionState.prediction.inference_time_ms} ms
+            </p>
+            <h2 id="vision-v3-result" className="text-lg font-bold">{CLASS_LABEL[visionState.prediction.predicted_class]}</h2>
+            <p className="text-sm">
+              <span className="font-semibold">Skor mentah (belum dikalibrasi):</span> {(visionState.prediction.raw_confidence * 100).toFixed(1)}% ·{" "}
+              <span className="font-semibold">Ketidakpastian:</span> {UNCERTAINTY_LABEL[visionState.prediction.uncertainty_status]}
+            </p>
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <div className="rounded-lg border border-[var(--line)] p-2">Fresh: {(visionState.prediction.class_scores.fresh * 100).toFixed(1)}%</div>
+              <div className="rounded-lg border border-[var(--line)] p-2">Semi-Fresh: {(visionState.prediction.class_scores.semi_fresh * 100).toFixed(1)}%</div>
+              <div className="rounded-lg border border-[var(--line)] p-2">Rotten: {(visionState.prediction.class_scores.rotten * 100).toFixed(1)}%</div>
+            </div>
+            <p className="text-xs text-[var(--muted)]">{visionState.prediction.confidence_note}</p>
+          </article>
+        )}
         {state.status === "empty" && <div className="surface-card"><p className="text-sm font-semibold">Belum ada hasil</p><p className={`mt-1 ${muted}`}>Pilih foto, lalu tekan “Analisis foto”.</p></div>}
         {state.status === "selected" && <div className="surface-card"><p className="text-sm font-semibold">Foto siap dianalisis</p><p className={`mt-1 ${muted}`}>Tekan “Analisis foto” untuk melihat penjelasan kondisi visualnya.</p></div>}
         {busy && <p role="status" className="surface-card text-sm text-[var(--muted)]">AI sedang mengamati foto…</p>}

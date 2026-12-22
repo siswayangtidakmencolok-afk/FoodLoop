@@ -45,3 +45,9 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
+
+# ML model checkpoints & exported weights (never commit)
+*.pt
+*.pth
+*.onnx
+ml/food-vision/artifacts/

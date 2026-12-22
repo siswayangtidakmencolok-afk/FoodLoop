@@ -1,16 +1,11 @@
 // Test pemilihan provider dari environment. Tidak memanggil jaringan.
+// Keputusan provider: Ariaseta lewat LiteLLM adalah satu-satunya jalur; tidak ada jalur ke provider lain.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getAIProvider } from "@/lib/ai-provider";
 
-console.warn = () => {};
-
-test("default is Gemini and needs GEMINI_API_KEY", () => {
-  assert.deepEqual(getAIProvider({}), { ok: false, error: "not_configured" });
-  const r = getAIProvider({ GEMINI_API_KEY: "k" });
-  assert.ok(r.ok);
-  assert.equal(r.provider.name, "gemini");
-});
+const warnings: string[] = [];
+console.warn = (...args: unknown[]) => warnings.push(args.map(String).join(" "));
 
 test("litellm needs base URL and key; model defaults to foodloop-primary", () => {
   assert.equal(getAIProvider({ AI_PROVIDER: "litellm", LITELLM_API_KEY: "k" }).ok, false);
@@ -25,10 +20,25 @@ test("litellm needs base URL and key; model defaults to foodloop-primary", () =>
   assert.equal(custom.provider.model, "foodloop-ariaseta");
 });
 
-test("litellm selection does not silently use Gemini even if GEMINI_API_KEY exists", () => {
-  assert.equal(getAIProvider({ AI_PROVIDER: "litellm", GEMINI_API_KEY: "k" }).ok, false);
+test("unset provider falls back to litellm, not to a paid third-party provider", () => {
+  // Konfigurasi lama tanpa AI_PROVIDER harus tetap memakai gateway LiteLLM (Ariaseta).
+  const r = getAIProvider({ LITELLM_BASE_URL: "http://localhost:4000/v1", LITELLM_API_KEY: "k" });
+  assert.ok(r.ok);
+  assert.equal(r.provider.name, "litellm");
 });
 
-test("unknown provider is a configuration error, not a silent fallback", () => {
-  assert.deepEqual(getAIProvider({ AI_PROVIDER: "openai", GEMINI_API_KEY: "k" }), { ok: false, error: "not_configured" });
+test("gemini is no longer a selectable provider, even with a valid GEMINI_API_KEY", () => {
+  for (const value of ["gemini", "openai", "groq", "openrouter"]) {
+    assert.deepEqual(
+      getAIProvider({ AI_PROVIDER: value, GEMINI_API_KEY: "k", OPENAI_API_KEY: "k" }),
+      { ok: false, error: "not_configured" },
+      value,
+    );
+  }
+});
+
+test("unsupported provider is rejected loudly, never silently redirected", () => {
+  warnings.length = 0;
+  getAIProvider({ AI_PROVIDER: "openai", OPENAI_API_KEY: "k" });
+  assert.ok(warnings.some((w) => w.includes("tidak didukung")));
 });

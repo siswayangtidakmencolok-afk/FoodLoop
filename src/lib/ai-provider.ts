@@ -1,7 +1,10 @@
 // Lapisan provider AI. Satu-satunya tempat yang membaca konfigurasi provider dari environment server.
 // Logika fitur (route, explainer) hanya bergantung pada antarmuka `AIProvider`, bukan pada SDK/format provider.
+//
+// Keputusan produk: Ariaseta (DeepSeek pada paket aktif) adalah satu-satunya provider AI.
+// Tidak ada jalur ke Gemini/OpenAI/penyedia berbayar lain di sini, sehingga permintaan tidak pernah
+// diam-diam berpindah provider: bila Ariaseta tidak terjangkau, permintaan gagal dengan kode error jelas.
 import type { ExplainErrorCode, StructuredJsonRequest } from "@/lib/surplus-explainer";
-import { GEMINI_MODEL, generateStructuredJson as generateWithGemini } from "@/lib/gemini";
 import { DEFAULT_LITELLM_MODEL, generateStructuredJson as generateWithLiteLLM } from "@/lib/litellm";
 
 /** `servedBy`: model yang benar-benar menjawab, bila provider melaporkannya (mis. setelah fallback). */
@@ -9,7 +12,7 @@ export type GenerateResult = { ok: true; text: string; servedBy?: string } | { o
 
 export type AIProvider = {
   /** Nama provider yang dikonfigurasi, untuk log. */
-  name: "gemini" | "litellm";
+  name: "litellm";
   /** Model yang diminta. */
   model: string;
   generate(request: StructuredJsonRequest): Promise<GenerateResult>;
@@ -20,22 +23,12 @@ type Env = Record<string, string | undefined>;
 export type ProviderResult = { ok: true; provider: AIProvider } | { ok: false; error: "not_configured" };
 
 /**
- * Memilih provider dari `AI_PROVIDER`:
- * - kosong / "gemini": Gemini langsung, butuh `GEMINI_API_KEY`.
- * - "litellm": proxy LiteLLM, butuh `LITELLM_BASE_URL` dan `LITELLM_API_KEY`; `LITELLM_MODEL` opsional.
- * Nilai lain dianggap konfigurasi salah (tidak diam-diam jatuh ke provider lain).
+ * Memilih provider dari `AI_PROVIDER`. Hanya "litellm" (gateway ke Ariaseta) yang didukung.
+ * Kosong dianggap "litellm" agar konfigurasi lama tidak berubah perilaku tanpa sengaja.
+ * Nilai lain diperlakukan sebagai salah konfigurasi dan ditolak keras, bukan dialihkan ke provider lain.
  */
 export function getAIProvider(env: Env = process.env): ProviderResult {
-  const choice = (env.AI_PROVIDER ?? "").trim().toLowerCase() || "gemini";
-
-  if (choice === "gemini") {
-    const apiKey = env.GEMINI_API_KEY?.trim();
-    if (!apiKey) return { ok: false, error: "not_configured" };
-    return {
-      ok: true,
-      provider: { name: "gemini", model: GEMINI_MODEL, generate: (request) => generateWithGemini({ apiKey, request }) },
-    };
-  }
+  const choice = (env.AI_PROVIDER ?? "").trim().toLowerCase() || "litellm";
 
   if (choice === "litellm") {
     const baseUrl = env.LITELLM_BASE_URL?.trim();
@@ -48,7 +41,7 @@ export function getAIProvider(env: Env = process.env): ProviderResult {
     };
   }
 
-  console.warn(`[ai] AI_PROVIDER tidak dikenal: "${choice}"`);
+  console.warn(`[ai] AI_PROVIDER tidak didukung: "${choice}" (hanya "litellm" / Ariaseta)`);
   return { ok: false, error: "not_configured" };
 }
 
