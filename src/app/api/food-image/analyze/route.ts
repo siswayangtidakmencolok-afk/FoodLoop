@@ -1,6 +1,7 @@
-// POST /api/food-image/analyze — analisis kondisi visual foto makanan lewat model vision di LiteLLM.
-// Server-side saja. Foto tidak disimpan; hanya diteruskan ke LiteLLM untuk satu permintaan.
-import { DEFAULT_LITELLM_MODEL, generateStructuredJson } from "@/lib/litellm";
+// POST /api/food-image/analyze — analisis kondisi visual foto makanan lewat Ariaseta secara langsung.
+// Server-side saja. Foto tidak disimpan; hanya diteruskan ke Ariaseta untuk satu permintaan.
+// Jalur ini sengaja tidak memakai LiteLLM: AI Assistant dan RAG tetap memakai LiteLLM.
+import { ARIASETA_TIMEOUT_MS, ARIASETA_VISION_MODEL, generateAriasetaJson } from "@/lib/ariaseta";
 import {
   buildFoodImageRequest,
   foodImageErrorMessage,
@@ -20,17 +21,16 @@ function fail(error: FoodImageErrorCode, status: number) {
 
 const PROVIDER_ERRORS = ["ai_failed", "ai_incomplete", "ai_auth", "ai_rate_limited", "ai_unavailable", "ai_bad_request", "ai_network", "ai_timeout"] as const;
 
-/** Klien LiteLLM hanya mengembalikan kode ai_*; kode lain dianggap kegagalan umum. */
+/** Klien Ariaseta hanya mengembalikan kode ai_*; kode lain dianggap kegagalan umum. */
 function toFoodImageError(code: string): FoodImageErrorCode {
   return (PROVIDER_ERRORS as readonly string[]).includes(code) ? (code as FoodImageErrorCode) : "ai_failed";
 }
 
-/** Analisis foto selalu lewat LiteLLM (format multimodal OpenAI-compatible yang sudah diverifikasi). */
+/** Analisis foto memanggil Ariaseta langsung; hanya API key server yang dibutuhkan. */
 function visionConfig(env: Record<string, string | undefined> = process.env) {
-  const baseUrl = env.LITELLM_BASE_URL?.trim();
-  const apiKey = env.LITELLM_API_KEY?.trim();
-  if (!baseUrl || !apiKey) return null;
-  return { baseUrl, apiKey, model: env.LITELLM_VISION_MODEL?.trim() || DEFAULT_LITELLM_MODEL };
+  const apiKey = env.ARIASETA_API_KEY?.trim();
+  if (!apiKey) return null;
+  return { apiKey, model: ARIASETA_VISION_MODEL };
 }
 
 export async function POST(request: Request) {
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
   const config = visionConfig();
   if (!config) return fail("not_configured", 503);
 
-  const result = await generateStructuredJson({ ...config, request: buildFoodImageRequest(), image: checked.image, timeoutMs: 45_000 });
+  const result = await generateAriasetaJson({ ...config, request: buildFoodImageRequest(), image: checked.image, timeoutMs: ARIASETA_TIMEOUT_MS });
   if (!result.ok) return fail(toFoodImageError(result.error), 502);
 
   const analysis = parseFoodImageAnalysis(result.text);

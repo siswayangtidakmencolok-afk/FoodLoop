@@ -1,6 +1,6 @@
 // Food Image Check: validasi file foto, permintaan ke model vision, dan validasi jawaban (termasuk aturan keamanan).
 // Modul murni: tidak membaca env dan tidak memanggil jaringan. Terpisah dari Inventory, Insights, dan RAG.
-import type { ImageInput } from "@/lib/litellm";
+import type { ImageInput } from "@/lib/ariaseta";
 import type { StructuredJsonRequest } from "@/lib/surplus-explainer";
 
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
@@ -28,7 +28,7 @@ const MESSAGES: Record<FoodImageErrorCode, string> = {
   invalid_image: "Pilih satu foto untuk dianalisis.",
   image_too_large: "Ukuran foto maksimal 4 MB. Gunakan foto yang lebih kecil.",
   unsupported_type: "Format foto harus JPG, PNG, atau WebP.",
-  not_configured: "Analisis foto belum dikonfigurasi di server (LITELLM_BASE_URL dan LITELLM_API_KEY).",
+  not_configured: "Analisis foto belum dikonfigurasi di server (ARIASETA_API_KEY).",
   ai_failed: "AI tidak memberikan hasil analisis yang dapat dipakai. Coba lagi.",
   ai_incomplete: "Hasil analisis terpotong sebelum selesai. Coba lagi.",
   ai_unsafe: "Hasil analisis memuat klaim keamanan yang tidak dapat dibuktikan dari foto, sehingga tidak ditampilkan. Coba lagi.",

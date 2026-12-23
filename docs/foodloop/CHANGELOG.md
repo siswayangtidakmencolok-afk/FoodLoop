@@ -1,3 +1,96 @@
+## 2026-12-23 - Persiapan Preview Vercel: dokumentasi env RAG native + rencana uji (branch `feature/food-vision-dataset`)
+
+### Akar masalah (dokumentasi, bukan kode)
+- `.env.local.example` dan tabel env di `AI-INTEGRATION.md` masih menggambarkan RAG lewat **Flowise**
+  (`FLOWISE_API_URL`, `FLOWISE_CHATFLOW_ID`, `FLOWISE_API_KEY`) dan menyebut `GEMINI_API_KEY` "tidak dipakai".
+  Padahal `POST /api/knowledge/ask` sudah memakai RAG native (`src/lib/rag-client.ts`): Gemini embedding →
+  Qdrant → Ariaseta, dan **membutuhkan** `GEMINI_API_KEY`, `QDRANT_URL`, `QDRANT_API_KEY`. Tanpa ketiganya
+  route membalas `503 not_configured`. Dokumentasi yang salah ini berisiko membuat env Preview tidak lengkap.
+- `QDRANT_COLLECTION` tidak dibaca kode mana pun (nama koleksi di-hardcode `fodloop-knowledge`), sehingga
+  nilai lama `foodloop-knowledge` di `.env.local` tidak berpengaruh.
+
+### Diubah
+- `.env.local.example`: bagian RAG ditulis ulang (Gemini + Qdrant wajib, Flowise dikomentari sebagai arsip);
+  komentar `AI_PROVIDER`/`GEMINI_API_KEY` yang menyebut provider `gemini` dihapus karena cabang itu sudah tidak ada.
+- `docs/foodloop/AI-INTEGRATION.md`: diagram alur RAG diperbaiki (Gemini embedding → Qdrant → Ariaseta),
+  tabel env diperbarui, checklist produksi diperbarui, dan ditambah **§7 Uji Preview Vercel** berisi tabel
+  uji terpisah untuk `explain` dan `ask` beserta kriteria lulus.
+- Tidak diubah: kode aplikasi, Cek Foto, Food Vision, `src/lib/litellm.ts`, `src/lib/ai-provider.ts`,
+  `src/lib/rag-client.ts`, `infra/litellm/config.yaml`.
+
+### Catatan
+- Tidak ada commit/push/deploy dan tidak ada perubahan environment variable.
+- Blocker Preview: `FOOD_VISION_CLOUD_URL` belum ada (Food Vision tetap `503` di Preview, sesuai desain);
+  `LITELLM_BASE_URL` di Vercel harus `https://router.ariaseta.com/v1` (bukan `localhost`).
+
+## 2026-12-23 - AI Assistant: default model `deepseek-v4-flash` (bukan alias `foodloop-primary`) (branch `feature/food-vision-dataset`)
+
+### Akar masalah
+- `POST /api/assistant/explain` memakai `DEFAULT_LITELLM_MODEL = "foodloop-primary"` bila `LITELLM_MODEL`
+  tidak diisi. `foodloop-primary` hanya alias di konfigurasi proxy LiteLLM; saat `LITELLM_BASE_URL`
+  menunjuk Ariaseta langsung, Ariaseta membalas **HTTP 404 `model 'foodloop-primary' not found`**.
+  `errorForStatus(404)` memetakannya ke `ai_bad_request`, sehingga route mengembalikan **502**.
+  Uji langsung: `deepseek-v4-flash` → HTTP 200 `finish_reason=stop`; `foodloop-primary` → HTTP 404.
+
+### Diubah
+- `src/lib/litellm.ts`: `DEFAULT_LITELLM_MODEL` menjadi `deepseek-v4-flash`, dengan komentar mengapa alias
+  proxy tidak boleh dipakai sebagai default. `LITELLM_MODEL` dari environment tetap diprioritaskan.
+- `tests/ai-provider.test.ts`: test default diperbarui ke `deepseek-v4-flash`; ditambah regression test
+  bahwa `LITELLM_MODEL` dari env menang atas default (termasuk nilai kosong/spasi → kembali ke default),
+  dan test bahwa default tidak pernah `foodloop-primary`.
+- `tests/explain-route.test.ts`: label model pada respons mengikuti model yang diminta; ditambah test bahwa
+  body request ke upstream memakai `deepseek-v4-flash` dan bahwa `LITELLM_MODEL` dari env tetap menang.
+- `.env.local.example`, `docs/foodloop/AI-INTEGRATION.md`: default `LITELLM_MODEL` didokumentasikan sebagai
+  `deepseek-v4-flash` beserta peringatan agar tidak memakai alias `foodloop-primary`.
+- Tidak diubah: Cek Foto (`src/lib/ariaseta.ts`, `/api/food-image/analyze`), RAG/Flowise/Qdrant,
+  `infra/litellm/config.yaml` (alias proxy tetap ada), Inventory, Waste Insights, Food Vision V3.
+
+### Catatan
+- `tests/litellm.test.ts` dan `tests/food-image.test.ts` tetap memakai string `foodloop-primary` hanya sebagai
+  nama model sembarang untuk menguji body/header, bukan sebagai default.
+- Hasil verifikasi: `npm run typecheck` lulus, `npm run lint` lulus (0 error; 5 warning lama di
+  `tests/flowise.test.ts` dan `tests/rag-client.test.ts`), `npm test` **130 passed / 0 failed**,
+  `npm run build` lulus, `git diff --check` bersih.
+- Belum ada commit/push/deploy dan tidak ada perubahan environment variable.
+
+## 2026-12-23 - Cek Foto memanggil Ariaseta langsung (tanpa LiteLLM) (branch `feature/food-vision-dataset`)
+
+### Akar masalah
+- `POST /api/food-image/analyze` masih membaca `LITELLM_BASE_URL` + `LITELLM_API_KEY` dan memakai alias
+  `foodloop-primary` lewat `generateStructuredJson()`. Akibatnya Cek Foto bergantung pada proxy LiteLLM,
+  padahal keputusan provider adalah Ariaseta langsung dan `ARIASETA_API_KEY` sudah tersedia. Bila proxy
+  tidak berjalan, foto gagal dengan `ai_network` meski Ariaseta dapat dijangkau.
+
+### Diubah
+- `src/lib/ariaseta.ts` (baru): klien Ariaseta langsung ke `https://router.ariaseta.com/v1/chat/completions`,
+  model `deepseek-v4-flash`, `reasoning_effort: "none"`, `response_format: json_schema`, gambar sebagai
+  `image_url` data URL, timeout 45 detik, pemetaan status HTTP → kode `ai_*`. Hanya dipakai server.
+- `src/app/api/food-image/analyze/route.ts`: memakai `generateAriasetaJson()` dan hanya `ARIASETA_API_KEY`;
+  `LITELLM_*` dan `foodloop-primary` tidak lagi dibaca. Validasi foto, batas 4 MB, timeout, validasi hasil,
+  dan perlindungan klaim keamanan pangan tidak berubah.
+- `src/lib/food-image.ts`: `ImageInput` diimpor dari `@/lib/ariaseta`; pesan `not_configured` menyebut
+  `ARIASETA_API_KEY`.
+- `.env.local.example`, `docs/foodloop/AI-INTEGRATION.md`: Cek Foto didokumentasikan sebagai Ariaseta langsung;
+  `LITELLM_VISION_MODEL` dihapus dari contoh env.
+- Tidak diubah: AI Assistant, RAG/Flowise, `src/lib/ai-provider.ts`, `src/lib/litellm.ts`, Inventory,
+  Waste Insights, Food Vision V3.
+
+### Test
+- `tests/ariaseta.test.ts` (baru): URL & model terverifikasi, body (system/user, `json_schema`,
+  `reasoning_effort: "none"`), `image_url` data URL, ekstraksi jawaban, pemetaan status HTTP,
+  network/invalid JSON/timeout.
+- `tests/food-image.test.ts`: route memanggil Ariaseta dengan model, `Authorization: Bearer`, payload gambar,
+  dan JSON Schema; konfigurasi LiteLLM saja → `503 not_configured`; status HTTP, respons invalid, dan
+  timeout → 502 dengan kode jelas; API key tidak bocor ke respons/URL/body.
+
+### Catatan
+- Hasil verifikasi: `npm run typecheck` lulus, `npm run lint` lulus (0 error; 5 warning lama di
+  `tests/flowise.test.ts` dan `tests/rag-client.test.ts`), `npm test` **126 passed / 0 failed**,
+  `npm run build` lulus, `git diff --check` bersih.
+- Belum ada commit/push/deploy dan tidak ada perubahan environment variable.
+- Uji Ariaseta sungguhan di Preview masih perlu: set `ARIASETA_API_KEY` sebagai secret server di Vercel,
+  lalu unggah satu foto di `/food-check` dan pastikan respons 200 dengan `model: deepseek-v4-flash`.
+
 ## 2026-12-20 - AI lokal: Ariaseta-only, surplus & RAG terbukti end-to-end (branch `feature/food-vision-dataset`)
 
 ### Akar masalah yang terbukti

@@ -101,15 +101,30 @@ test("GEMINI_API_KEY alone no longer configures a provider: 503, no upstream cal
 
 test("success: validated explanation plus the code-computed facts", async () => {
   useLiteLLM();
-  mockJson(200, choice(JSON.stringify(groundedAnswer)), { "x-litellm-model-group": "foodloop-primary" });
+  mockJson(200, choice(JSON.stringify(groundedAnswer)), { "x-litellm-model-group": "deepseek-v4-flash" });
   const response = await post(validBody);
   const data = await response.json();
   assert.equal(response.status, 200);
   assert.deepEqual(data.explanation, groundedAnswer);
   assert.equal(data.facts.totalItems, 1);
   assert.equal(data.facts.expiringSoon[0].daysLeft, 0);
-  assert.equal(data.model, "foodloop-primary");
+  assert.equal(data.model, "deepseek-v4-flash");
   assert.equal(upstreamCalls, 1);
+});
+
+test("default model sent upstream is deepseek-v4-flash, never the proxy-only alias", async () => {
+  useLiteLLM();
+  mockJson(200, choice(JSON.stringify(groundedAnswer)));
+  await post(validBody);
+  assert.equal(JSON.parse(sentBodies[0]).model, "deepseek-v4-flash");
+});
+
+test("LITELLM_MODEL from the environment overrides the default model", async () => {
+  useLiteLLM();
+  process.env.LITELLM_MODEL = "foodloop-ariaseta";
+  mockJson(200, choice(JSON.stringify(groundedAnswer)));
+  await post(validBody);
+  assert.equal(JSON.parse(sentBodies[0]).model, "foodloop-ariaseta");
 });
 
 test("request body disables reasoning so the JSON is never truncated", async () => {
@@ -167,6 +182,6 @@ test("litellm: fallback answer is labelled as fallback, never as the primary", a
   mockJson(200, choice(JSON.stringify(groundedAnswer)), { "x-litellm-model-group": "foodloop-ariaseta", "x-litellm-attempted-fallbacks": "1" });
   const data = await (await post(validBody)).json();
   assert.equal(data.ok, true);
-  assert.equal(data.model, "foodloop-ariaseta (cadangan untuk foodloop-primary)");
+  assert.equal(data.model, "foodloop-ariaseta (cadangan untuk deepseek-v4-flash)");
 });
 
