@@ -59,6 +59,30 @@ def test_missing_onnx_and_invalid_image(tmp_path: Path):
         onnx_inf.validate_and_load_rgb_image(b"not-an-image")
 
 
+def test_pixel_budget_rejects_oversized_dimensions():
+    big = Image.new("RGB", (200, 200), color=(10, 20, 30))
+    with pytest.raises(onnx_inf.ImageDimensionsTooLargeError):
+        onnx_inf.validate_and_load_rgb_image(big, max_pixels=100)
+    # The error is a subclass of InvalidImageError so existing 400 handling still applies.
+    assert issubclass(onnx_inf.ImageDimensionsTooLargeError, InvalidImageError)
+
+    ok = onnx_inf.validate_and_load_rgb_image(big, max_pixels=40_000)
+    assert ok.size == (200, 200)
+
+
+def test_pixel_budget_rejects_oversized_encoded_image():
+    buf = io.BytesIO()
+    Image.new("RGB", (400, 400), color=(10, 20, 30)).save(buf, format="PNG")
+    with pytest.raises(onnx_inf.ImageDimensionsTooLargeError):
+        onnx_inf.validate_and_load_rgb_image(buf.getvalue(), max_pixels=1000)
+
+
+def test_default_pixel_budget_is_bounded():
+    assert onnx_inf.MAX_IMAGE_PIXELS == 40_000_000
+    # 40 MP at 3 bytes/pixel is ~120 MB, which fits the 512 MB Render Free instance.
+    assert onnx_inf.MAX_IMAGE_PIXELS * 3 < 512 * 1024 * 1024
+
+
 @pytest.mark.skipif(not REAL_ONNX_PATH.is_file(), reason="Real ONNX model not present on this machine")
 def test_real_onnx_model_cpu_inference():
     loaded = load_onnx_model(REAL_ONNX_PATH)

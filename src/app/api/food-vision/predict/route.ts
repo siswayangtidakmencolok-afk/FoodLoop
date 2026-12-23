@@ -11,6 +11,10 @@ import {
 
 const MAX_BODY_BYTES = MAX_IMAGE_BYTES + 64 * 1024;
 
+// Deliberately bounded, not raised to the platform maximum: the cold-start probe already
+// fails fast at 2.5 s and inference is capped at 10 s, so ~13 s covers the worst case.
+export const maxDuration = 30;
+
 function fail(error: FoodVisionErrorCode, status: number) {
   return Response.json({ ok: false, error, message: foodVisionErrorMessage(error) } satisfies FoodVisionResult, { status });
 }
@@ -41,20 +45,30 @@ export async function POST(request: Request) {
     bytes,
     mimeType: checked.image.mimeType,
     config: resolved.config,
+    // A cloud instance can be spun down; the local one is always warm.
+    probeHealth: resolved.config.target === "cloud",
   });
 
   if (!result.ok) {
     const status =
-      result.error === "timeout"
-        ? 504
-        : result.error === "model_unavailable" || result.error === "service_unavailable"
-          ? 503
-          : result.error === "invalid_image"
-            ? 400
-            : result.error === "image_too_large"
-              ? 413
-              : 502;
-    return Response.json(result, { status });
+      result.error === "warming_up"
+        ? 503
+        : result.error === "timeout"
+          ? 504
+          : result.error === "unauthorized"
+            ? 502
+            : result.error === "model_unavailable" || result.error === "service_unavailable"
+              ? 503
+              : result.error === "invalid_image"
+                ? 400
+                : result.error === "image_too_large"
+                  ? 413
+                  : 502;
+    const headers: Record<string, string> = {};
+    if (result.error === "warming_up" && result.retryAfterSeconds) {
+      headers["Retry-After"] = String(result.retryAfterSeconds);
+    }
+    return Response.json(result, { status, headers });
   }
 
   return Response.json(result, { status: 200 });

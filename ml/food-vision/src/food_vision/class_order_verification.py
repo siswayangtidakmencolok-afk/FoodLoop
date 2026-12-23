@@ -6,10 +6,11 @@ That removes inference noise as an explanation for a score difference, and lets 
 comparison logic be unit-tested on a CPU-only laptop without PyTorch.
 
 Background: the trained checkpoint stores ``classes = ['fresh', 'rotten', 'semi_fresh']``
-while ``training_spec.CANONICAL_LABELS`` and ``inference.V3_CLASS_ORDER`` are
-``('fresh', 'semi_fresh', 'rotten')``. If the checkpoint order is authoritative, the
-current code swaps ``semi_fresh`` and ``rotten`` at prediction time. This module exists
-to decide that question with evidence instead of assumption.
+while ``training_spec.CANONICAL_LABELS`` is ``('fresh', 'semi_fresh', 'rotten')``. This
+module exists to decide which order the trained head actually follows, with evidence
+instead of assumption. The measured answer (see README "Phase 5C") is the checkpoint
+order, which is why ``inference.V3_CLASS_ORDER`` and ``onnx_inference.V3_CLASS_ORDER``
+both use ``('fresh', 'rotten', 'semi_fresh')``.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from typing import Any, Sequence
 
 from .training_spec import CANONICAL_LABELS, compute_metrics
 
-# Order assumed by training_spec.CANONICAL_LABELS and inference.V3_CLASS_ORDER.
+# Order assumed by training_spec.CANONICAL_LABELS (dataset vocabulary order).
 CANONICAL_ORDER: tuple[str, ...] = CANONICAL_LABELS
 
 # Order observed in v3-frozen-epoch3/best_checkpoint.pt under the ``classes`` key.
@@ -92,7 +93,7 @@ def candidate_orders(checkpoint_classes: Sequence[str] | None = None) -> tuple[C
     """Return the mappings under comparison, deduplicated when they are identical."""
     canonical = CandidateOrder(
         name="canonical",
-        rationale="training_spec.CANONICAL_LABELS / inference.V3_CLASS_ORDER",
+        rationale="training_spec.CANONICAL_LABELS (dataset vocabulary order)",
         class_order=CANONICAL_ORDER,
     )
 
@@ -201,12 +202,12 @@ def _verdict(top: dict[str, Any], is_tie: bool, delta: float | None) -> str:
         return "INCONCLUSIVE: both mappings score identically; do not change any code yet."
     if list(top["class_order"]) == list(CANONICAL_ORDER):
         return (
-            "CANONICAL ORDER CONFIRMED: inference.V3_CLASS_ORDER matches the trained head. "
+            "CANONICAL ORDER CONFIRMED: the trained head follows the dataset vocabulary order. "
             "The `classes` field in the checkpoint must be treated as stale metadata."
         )
     return (
         "CANONICAL ORDER REFUTED: the trained head follows a different index order. "
-        "inference.V3_CLASS_ORDER must be corrected before any integration work."
+        "inference.V3_CLASS_ORDER must use the checkpoint's own order."
     )
 
 

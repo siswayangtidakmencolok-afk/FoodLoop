@@ -25,6 +25,11 @@ SUPPORTED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
 
 RESIZE_SIZE = 256
 CROP_SIZE = 224
+
+# Decoding a JPEG/PNG allocates roughly 3 bytes per pixel (RGB) plus the decoder's
+# own buffers, so a 4 MB upload can still be a 100 MP image. 40 MP keeps the worst
+# case near ~120 MB of pixel data, which fits the 512 MB Render Free instance.
+MAX_IMAGE_PIXELS = 40_000_000
 IMAGE_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 IMAGE_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
@@ -52,6 +57,20 @@ class InvalidImageError(OnnxInferenceError, ValueError):
     """Raised when the input image is empty, corrupted, or an unsupported format."""
 
 
+class ImageDimensionsTooLargeError(InvalidImageError):
+    """Raised when an image decodes to more pixels than the service can safely hold."""
+
+
+def _check_pixel_budget(width: int, height: int, max_pixels: int = MAX_IMAGE_PIXELS) -> None:
+    """Reject oversized images from header dimensions, before any pixel decode."""
+    if width <= 0 or height <= 0:
+        raise InvalidImageError("Image has non-positive dimensions.")
+    if width * height > max_pixels:
+        raise ImageDimensionsTooLargeError(
+            f"Image dimensions {width}x{height} exceed the {max_pixels}-pixel limit."
+        )
+
+
 @dataclass(frozen=True)
 class LoadedOnnxModel:
     """Container for an ONNX Runtime CPU session loaded once into memory."""
@@ -67,9 +86,13 @@ class LoadedOnnxModel:
     model_path: Path
 
 
-def validate_and_load_rgb_image(image_source: Path | bytes | Image.Image) -> Image.Image:
+def validate_and_load_rgb_image(
+    image_source: Path | bytes | Image.Image,
+    max_pixels: int = MAX_IMAGE_PIXELS,
+) -> Image.Image:
     """Validate format/readability and return an RGB PIL Image without persisting to disk."""
     if isinstance(image_source, Image.Image):
+        _check_pixel_budget(image_source.width, image_source.height, max_pixels)
         return image_source.convert("RGB")
 
     try:
@@ -80,6 +103,7 @@ def validate_and_load_rgb_image(image_source: Path | bytes | Image.Image) -> Ima
             with Image.open(stream) as img:
                 if img.format not in SUPPORTED_IMAGE_FORMATS:
                     raise InvalidImageError(f"Unsupported image format: {img.format}")
+                _check_pixel_budget(img.width, img.height, max_pixels)
                 img.verify()
             stream.seek(0)
             with Image.open(stream) as img:
@@ -95,6 +119,7 @@ def validate_and_load_rgb_image(image_source: Path | bytes | Image.Image) -> Ima
             with Image.open(path) as img:
                 if img.format not in SUPPORTED_IMAGE_FORMATS:
                     raise InvalidImageError(f"Unsupported image format: {img.format}")
+                _check_pixel_budget(img.width, img.height, max_pixels)
                 img.verify()
             with Image.open(path) as img:
                 img.load()
@@ -220,9 +245,10 @@ def logits_to_onnx_prediction(
 def predict_onnx_image(
     loaded: LoadedOnnxModel,
     image_source: Path | bytes | Image.Image,
+    max_pixels: int = MAX_IMAGE_PIXELS,
 ) -> dict[str, Any]:
     """Run ONNX Runtime CPU inference on a single image."""
-    rgb = validate_and_load_rgb_image(image_source)
+    rgb = validate_and_load_rgb_image(image_source, max_pixels=max_pixels)
     tensor = preprocess_image_v3(rgb)
     outputs = loaded.session.run([loaded.output_name], {loaded.input_name: tensor})
     logits = np.asarray(outputs[0])[0].tolist()

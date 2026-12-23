@@ -1,9 +1,10 @@
 """Empirically verify the Food Vision V3 class index order on the validation split.
 
 Background: ``best_checkpoint.pt`` stores ``classes = ['fresh', 'rotten', 'semi_fresh']``
-while ``training_spec.CANONICAL_LABELS`` / ``inference.V3_CLASS_ORDER`` are
-``('fresh', 'semi_fresh', 'rotten')``. If the checkpoint is authoritative the current
-code swaps ``semi_fresh`` and ``rotten`` at prediction time.
+while ``training_spec.CANONICAL_LABELS`` is ``('fresh', 'semi_fresh', 'rotten')``. This
+script decides which order the trained head actually follows, with evidence instead of
+assumption. The measured answer (see README "Phase 5C") is the checkpoint order, which is
+what ``inference.V3_CLASS_ORDER`` and ``onnx_inference.V3_CLASS_ORDER`` now use.
 
 This script answers that question with evidence instead of assumption:
 

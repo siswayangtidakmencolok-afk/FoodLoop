@@ -1,3 +1,163 @@
+## 2026-12-23 - Food Check: implementasi desain Stitch (mobile + desktop terpisah) (branch `feature/food-vision-dataset`)
+
+### Akar masalah
+- Halaman `/food-check` hanya memakai satu layout (kolom tunggal `max-w-3xl`) sehingga referensi mobile dan
+  desktop di `design/stitch/food-check/` tidak terwakili; memperbesar layout mobile bukan desain desktop.
+- Panel input (kamera/upload) dan panel hasil berada dalam satu tumpukan linear, sehingga di desktop tidak ada
+  area kerja yang tetap terlihat saat membaca hasil yang panjang.
+
+### Diubah
+- `src/app/globals.css`: menambahkan blok CSS ber-scope `.food-check` / `.fc-*` (setelah media query 760px) —
+  grid 1 kolom di mobile, `minmax(0,5fr) minmax(0,7fr)` pada >=1024px; kolom workspace `position: sticky`
+  (`top: 5.5rem`) di desktop; `order:-1` untuk tab kamera di mobile sehingga kamera lebih dulu di mobile dan
+  upload lebih dulu di desktop; gaya kartu, tablist, drop zone (`[data-dragging="true"]`), viewport 4/3,
+  meter, pill status, spinner, `details`, serta guard `prefers-reduced-motion`.
+- `src/components/food-image/food-image-check.tsx`: rewrite layout menjadi kolom workspace (tab Kamera/Upload,
+  viewfinder/preview, drop zone, aksi) + kolom hasil (panduan kosong, kartu analisis AI, kartu aksi, `details`
+  keterbatasan, catatan pemeriksaan fisik, status/error Food Vision V3). Menambahkan state `mode` dan
+  `dragging`, handler `acceptFile()` (dipakai bersama `choose()` dan `drop()`), ikon SVG inline, banner
+  kategori tidak didukung dan confidence rendah.
+- `src/app/food-check/page.tsx`: header dua kolom khusus halaman (`max-w-[1200px]`, judul + deskripsi,
+  disclaimer rata kanan pada `lg`). `metadata.title` tetap `"Cek Foto Makanan"`.
+
+### Catatan
+- Semua perilaku dipertahankan: validasi tipe/ukuran 4 MB, pratinjau, `POST /api/food-image/analyze`,
+  `POST /api/food-vision/predict` dengan tunggu `warming_up` + satu retry, reset, dan pesan error Indonesia.
+- Tidak ada perubahan backend, API, model, mapping kelas (`fresh, rotten, semi_fresh`), AI Assistant, RAG,
+  Inventory, atau Waste Insights. Tidak ada dependency baru. File di `design/stitch/` tidak diubah.
+- Tidak ada stage/commit/push/deploy untuk perubahan halaman ini.
+
+## 2026-12-23 - Food Vision V3: perbaikan kesiapan deployment Render Free (tanpa deploy) (branch `feature/food-vision-dataset`)
+
+### Akar masalah
+- `service/app.py` membaca `PORT` hanya sebagai string mentah: nilai kosong atau non-numerik dari platform
+  akan membuat `uvicorn.run(port=...)` gagal saat Start command, bukan jatuh ke default.
+- Service hanya memuat model bila `FOOD_VISION_ONNX_PATH` di-set, padahal `service/fetch_model.py` menulis
+  ke `artifacts/foodloop_model_v3.onnx`. Deployment yang mengandalkan build step akan tampil `503
+  model_unavailable` tanpa konfigurasi tambahan.
+- Client memakai timeout inferensi 10 detik, sementara Render Free butuh ~60 detik untuk bangun dari
+  spin-down. Menaikkan timeout ke 90 detik akan melewati batas durasi fungsi Vercel, jadi bukan solusi.
+- Parameter `probeHealth` bersifat opt-out (`!== false`), sehingga setiap pemanggilan client lokal ikut
+  melakukan probe `/health` yang tidak perlu.
+
+### Diubah
+- `ml/food-vision/service/app.py`: `resolve_port(env)` (trim, non-numerik, `0`, `>65535` → default 8000),
+  `DEFAULT_ONNX_PATH = artifacts/foodloop_model_v3.onnx` yang identik dengan `fetch_model.DEFAULT_DEST`,
+  lifespan selalu mencoba memuat model (kegagalan dicatat di `load_error` untuk `/health`), dan `__main__`
+  memakai `uvicorn.run(app, host="0.0.0.0", port=resolve_port())`.
+- `src/lib/food-vision-client.ts`: kode error `warming_up` + `retryAfterSeconds`, probe fail-fast
+  `probeFoodVisionService()` (2.5 s) yang membedakan `ready` / `warming_up` / `unavailable`, konstanta
+  `COLD_START_PROBE_BUDGET_MS` dan `MAX_REQUEST_BUDGET_MS` (12.5 s), serta `probeHealth` menjadi opt-in
+  (`=== true`) sehingga target lokal tetap satu request. Sekaligus merapikan `apiKey: isProd ? apiKey :
+  apiKey` menjadi `apiKey`.
+- `src/app/api/food-vision/predict/route.ts`: `export const maxDuration = 30` (dibatasi, bukan dinaikkan ke
+  batas platform), probe hanya untuk target `cloud`, `warming_up` → 503 + header `Retry-After`.
+- `src/components/food-image/food-image-check.tsx`: `classifyV3(attempt)` menunggu `Retry-After` (maks 20
+  detik) **di browser** lalu mencoba sekali lagi, sehingga cold start tidak pernah memakan waktu fungsi.
+- `ml/food-vision/tests/test_service.py`: mengganti assertion berbasis string sumber dengan tes nyata untuk
+  `resolve_port` (default, valid, whitespace, `abc`, `0`, `65536`, `-1`), binding `0.0.0.0` + `resolve_port()`,
+  kesamaan `DEFAULT_ONNX_PATH == fetch_model.DEFAULT_DEST`, fallback saat env kosong, dan override env.
+- `tests/food-vision-client.test.ts`: 11 tes baru — probe `warming_up`/`unavailable`/`ready`, header Bearer
+  pada probe, `warming_up` mengembalikan `retryAfterSeconds` **tanpa** membuka request inferensi,
+  `model_unavailable` tidak di-retry, `probeHealth` opt-in, route 503 + `Retry-After`, route lokal tanpa
+  probe, dan batas `MAX_REQUEST_BUDGET_MS < maxDuration * 1000` dengan `maxDuration < 60`.
+- `ml/food-vision/README.md`: `FOOD_VISION_ONNX_PATH` menjadi opsional (default
+  `artifacts/foodloop_model_v3.onnx`), catatan fallback `PORT`, bagian **Cold start and the Vercel function limit**
+  (probe 2.5 s → `warming_up` → retry di browser), dan **Known limits** diperbarui.
+
+### Catatan
+- Tidak ada perubahan model, dataset, mapping kelas (`fresh, rotten, semi_fresh`), atau kode AI/RAG.
+- Tidak ada dependency baru, tidak ada perubahan environment Production. Tidak ada stage/commit/push/deploy.
+- Blocker yang masih ada: model ONNX tetap tidak masuk Git sehingga butuh host HTTPS (`FOOD_VISION_MODEL_URL`),
+  dan `service/requirements.txt`, `service/fetch_model.py`, `tests/test_fetch_model.py` masih untracked.
+
+## 2026-12-23 - Food Vision V3: koreksi dokumentasi hasil evaluasi Phase 5C (branch `feature/food-vision-dataset`)
+
+### Akar masalah (dokumentasi, bukan kode)
+- Tabel Phase 5C di `ml/food-vision/README.md` melaporkan accuracy 0.9555 / macro-F1 0.9554, yaitu hasil
+  pengukuran pada `prepared-v2/val.csv` (2.113 baris). Split itu tidak sama dengan split validasi yang
+  dipakai checkpoint, sehingga angkanya tidak sebanding dengan `best_validation_macro_f1` (0.9063) dan
+  rawan disalah kutip sebagai metrik resmi model.
+- Urutan kelas sudah terverifikasi empiris pada 1.942 gambar, tetapi README belum mencatat sumber angka,
+  belum mencatat kesesuaian prediksi ONNX dengan CSV run, dan belum menyebut keterbatasan provenance ekspor.
+
+### Diubah
+- `ml/food-vision/README.md`:
+  - Tabel hasil diukur ulang pada split validasi run `frozen-epoch3-20261219` (1.942 gambar):
+    urutan `('fresh','rotten','semi_fresh')` accuracy **0.907312** / macro-F1 **0.905318**, sedangkan
+    `CANONICAL_LABELS` 0.325438 / 0.325914. Urutan terbukti `fresh=0, rotten=1, semi_fresh=2`.
+  - Tabel **Provenance of these numbers** memetakan setiap angka ke `validation_inference_cpu.json`
+    (`validation_samples`, `accuracy`, `macro_f1`, `class_order`) dan ke `validation_predictions_cpu.csv`,
+    plus SHA-256 ONNX/checkpoint/CSV yang dipakai.
+  - Kesesuaian prediksi ONNX vs `validation_predictions_cpu.csv`: **1.942/1.942 = 1.0000**; confusion matrix
+    identik digit-per-digit `[[581,6,61],[2,658,11],[60,40,523]]`.
+  - Bagian **Provenance limitation (open)**: script ekspor ONNX tidak tersedia (tidak ada di repo maupun di
+    folder artefak), graph tidak menyimpan label kelas, jadi provenance ekspor belum dapat diaudit; wajib
+    verifikasi ulang bila model di-export ulang sebelum mengubah pin SHA-256 di `fetch_model.py`.
+  - Bagian **Superseded diagnostic on `prepared-v2`**: angka 0.9554/0.3291 ditandai tidak sebanding dan
+    digantikan hasil yang cocok dengan run.
+  - Bagian **Out of scope: independent test**: metrik validasi dipisahkan tegas dari independent test
+    (2.310 sampel, macro-F1 `0.9164685904832655`) yang tidak dipakai memilih urutan kelas.
+  - Sanity check delta diisi eksplisit (selisih `0.001`, dilaporkan sebagai konsisten, bukan sebagai bukti
+    preprocessing identik), dan paragraf Reproducibility menjelaskan run ONNX tanpa torch.
+- `docs/foodloop/CHANGELOG.md`: bullet README pada entri Render Free diselaraskan dengan angka baru.
+
+### Catatan
+- Tidak ada perubahan kode model, dataset, service, atau konfigurasi deployment. Angka independent test tidak diubah.
+- Tidak ada commit/push/deploy. `git diff --check` lulus.
+
+## 2026-12-23 - Food Vision V3: prasyarat deployment Render Free (service ONNX terpisah) (branch `feature/food-vision-dataset`)
+
+### Akar masalah
+- `ml/food-vision/requirements.txt` hanya berisi Pillow/PyYAML/numpy/pytest, sehingga service FastAPI
+  tidak bisa di-deploy apa adanya (tidak ada `fastapi`, `uvicorn`, `onnxruntime`, `python-multipart`).
+- `service/app.py` tidak memeriksa `Authorization` sama sekali, padahal `src/lib/food-vision-client.ts`
+  sudah mengirim `Bearer $FOOD_VISION_API_KEY`. Endpoint publik tanpa autentikasi.
+- Batas 4 MB hanya membatasi byte, bukan piksel. JPEG 4 MB bisa decode ke ~100 MP; pengukuran RSS nyata
+  pada uvicorn: idle 82 MB, 6000x6000 → 362 MB, 9000x9000 → 712 MB (melebihi 512 MB Render Free).
+- `service/app.py` tidak membaca `PORT`, sehingga port yang diberikan platform tidak terpakai.
+- `src/food_vision/inference.py` memakai `V3_CLASS_ORDER = ("fresh", "semi_fresh", "rotten")` dan
+  `resolve_v3_class_order()` hanya memakai urutan checkpoint bila **sama** dengan konstanta itu. Urutan
+  yang benar (terbukti empiris) adalah `("fresh", "rotten", "semi_fresh")`, jadi jalur PyTorch menukar
+  `rotten` dan `semi_fresh`. Tiga script verifikasi juga mencetak "CRITICAL BUG" untuk kondisi yang benar.
+
+### Diubah
+- `ml/food-vision/service/requirements.txt` (baru): `fastapi`, `uvicorn`, `onnxruntime`,
+  `python-multipart`, `Pillow`, `numpy`. Sengaja terpisah dari `requirements.txt` agar set audit dataset
+  di laptop tidak berubah; `uvicorn[standard]` tidak dipakai untuk menghemat RAM.
+- `ml/food-vision/service/app.py`: autentikasi Bearer `FOOD_VISION_API_KEY` (konstan-waktu via
+  `hmac.compare_digest`, `401` + `WWW-Authenticate`; nonaktif bila env kosong agar dev lokal tetap jalan),
+  `auth_required` di `/health`, batas piksel `max_image_pixels` (default 40 MP) yang dipetakan ke
+  `413 image_too_large`, dan `__main__` membaca `PORT` (default 8000).
+- `ml/food-vision/src/food_vision/onnx_inference.py`: `MAX_IMAGE_PIXELS = 40_000_000`,
+  `ImageDimensionsTooLargeError` (subclass `InvalidImageError`), pemeriksaan dimensi dari header sebelum
+  decode di `validate_and_load_rgb_image()`, dan parameter `max_pixels` di `predict_onnx_image()`.
+- `ml/food-vision/src/food_vision/inference.py`: `V3_CLASS_ORDER` menjadi `("fresh", "rotten", "semi_fresh")`;
+  `resolve_v3_class_order()` kini memprioritaskan `classes`/`class_to_idx` dari checkpoint.
+- `ml/food-vision/service/fetch_model.py` (baru): unduh ONNX saat build dari `FOOD_VISION_MODEL_URL`,
+  verifikasi SHA-256 `48ade9fd...f0729`, hapus file parsial bila hash tidak cocok. Model tetap tidak masuk Git.
+- Script `verify_v3_checkpoint.py`, `test_v3_inference.py`, `verify_v3_complete.py`: peringatan
+  "CRITICAL BUG" diganti laporan informasional; `verify_v3_complete.py` tidak lagi mencetak daftar
+  "files modified" yang sudah tidak benar.
+- `src/food_vision/class_order_verification.py`: docstring/komentar/`_verdict()` disesuaikan dengan hasil
+  pengukuran (tidak ada perubahan logika pemilihan kandidat).
+- Test: `tests/test_service.py` (+6: Bearer wajib/terbuka, pixel budget, predictor default, PORT),
+  `tests/test_onnx_inference.py` (+3: pixel budget objek/encoded, batas default),
+  `tests/test_inference.py` (urutan kelas dibalik + test prioritas metadata checkpoint),
+  `tests/test_fetch_model.py` (baru, 6 test).
+- `ml/food-vision/README.md`: hasil pengukuran Phase 5C diselaraskan dengan run beku
+  (accuracy 0.907312, macro-F1 0.905318, 1.942 gambar validasi, urutan `fresh, rotten, semi_fresh`,
+  kesesuaian prediksi ONNX vs CSV run 1.0000), sumber angka didokumentasikan, keterbatasan provenance
+  ekspor ONNX dicatat, dan bagian deployment Render Free (root dir, build/start command, env,
+  distribusi model, batas yang diketahui).
+
+### Catatan
+- Tidak ada commit/push/deploy dan tidak ada perubahan environment variable.
+- Tidak diubah: AI Photo Analysis (`src/lib/ariaseta.ts`, `/api/food-image/analyze`), AI Assistant,
+  RAG, provider global, Inventory, Waste Insights, `src/lib/food-vision-client.ts`.
+- Sisa risiko: timeout klien 10 s vs cold start Render ~60 s; `DEFAULT_DATASET_VERSION` masih
+  `prepared-v2` (label kosmetik).
+
 ## 2026-12-23 - Persiapan Preview Vercel: dokumentasi env RAG native + rencana uji (branch `feature/food-vision-dataset`)
 
 ### Akar masalah (dokumentasi, bukan kode)

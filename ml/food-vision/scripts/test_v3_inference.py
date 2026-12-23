@@ -77,14 +77,15 @@ def main():
         print(f"  ✗ Failed to load model: {e}")
         return 1
 
-    # Step 2: Verify class order
-    print("\n[2] Verifying class order...")
-    print(f"  CANONICAL_LABELS: {CANONICAL_LABELS}")
-    print(f"  Loaded class_order: {loaded.class_order}")
+    # Step 2: Report class order
+    print("\n[2] Class order...")
+    print(f"  CANONICAL_LABELS (dataset vocabulary): {CANONICAL_LABELS}")
+    print(f"  Loaded class_order (trained head):     {loaded.class_order}")
     if loaded.class_order == CANONICAL_LABELS:
-        print("  ✓ Class orders match!")
+        print("  ✓ Loaded order matches the dataset vocabulary order")
     else:
-        print("  ✗ WARNING: Class orders do not match!")
+        print("  ! Loaded order differs from CANONICAL_LABELS (expected for V3)")
+        print("    The trained head's order is authoritative; see README 'Phase 5C'.")
 
     # Step 3: Run inference
     if args.image:

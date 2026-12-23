@@ -140,18 +140,89 @@ training date (UTC), checkpoint location, validation metrics, split sizes, devic
 ## Phase 5C - Empirical V3 class-order verification
 
 **Why this exists.** The frozen `best_checkpoint.pt` records
-`classes = ['fresh', 'rotten', 'semi_fresh']`, while `training_spec.CANONICAL_LABELS` and
-`inference.V3_CLASS_ORDER` are `('fresh', 'semi_fresh', 'rotten')`. If the checkpoint order is
-authoritative, every `semi_fresh` and `rotten` prediction is currently swapped. The repository
-contains no code path that wrote that `classes` field, so its provenance is unproven. This
-procedure decides the question with evidence instead of assumption.
+`classes = ['fresh', 'rotten', 'semi_fresh']`, while `training_spec.CANONICAL_LABELS` is
+`('fresh', 'semi_fresh', 'rotten')`. If the checkpoint order is authoritative, every
+`semi_fresh` and `rotten` prediction is swapped. This procedure decides the question with
+evidence instead of assumption.
+
+**Measured result (2026-12-23).** Both candidate mappings were scored from the *same* ONNX
+logits, over the exact **validation split of the frozen run** `frozen-epoch3-20261219`
+(1,942 images). This is the split the checkpoint itself was selected on, so the scores below
+are directly comparable to its recorded `best_validation_macro_f1`.
+
+| Candidate order | Accuracy | Macro-F1 |
+| --- | --- | --- |
+| `('fresh', 'rotten', 'semi_fresh')` — checkpoint `classes` | **0.907312** | **0.905318** |
+| `('fresh', 'semi_fresh', 'rotten')` — `CANONICAL_LABELS` | 0.325438 | 0.325914 |
+
+Resolution: **1.942 validation images**, class order **`fresh, rotten, semi_fresh`**
+(index 0 = fresh, 1 = rotten, 2 = semi_fresh).
+
+### Provenance of these numbers
+
+| Value | Source |
+| --- | --- |
+| Validation images: 1,942 | `validation_inference_cpu.json` → `validation_samples`; row count of `validation_predictions_cpu.csv` |
+| Accuracy 0.907312 | `validation_inference_cpu.json` → `accuracy` (`0.9073120494335737`) |
+| Macro-F1 0.905318 | `validation_inference_cpu.json` → `macro_f1` (`0.9053177538974703`) |
+| Class order `fresh, rotten, semi_fresh` | `validation_inference_cpu.json` → `class_order`; `classes` in `best_checkpoint.pt` and `freeze_manifest.json` |
+| ONNX 0.905318 / 0.907312 | ONNX Runtime re-scoring of the same 1,942 images (this audit) |
+
+The ONNX re-scoring reproduces the frozen run: it agrees with
+`validation_predictions_cpu.csv` on **1.942 of 1.942 predictions (agreement 1.0000)**, and its
+confusion matrix is digit-for-digit identical to the recorded one
+(`[[581, 6, 61], [2, 658, 11], [60, 40, 523]]`, rows = actual label, columns = class index).
+The run's own `best_validation_macro_f1` is `0.9063059457380639`, a difference of
+`-0.000988` (about 0.1 percentage point) from the ONNX re-score. The cause of that residual gap
+was not investigated; both figures come from the same 1,942 images.
+
+Artifact hashes used for this check: ONNX
+`48ade9fd874928b2ccf5083405cb0041d69c78d9bed97228b0a6f85b8f9f0729`,
+checkpoint `12a4973d440816d58153f71abf492cb6bdba1feed2f90026b8eabb299434226c`,
+`validation_predictions_cpu.csv` `7090b4aad1d338cfc63a4b326b7b3d3390e3a760e913fbbcb3c2305747352b2b`.
+
+Verdict: **CANONICAL ORDER REFUTED**. The checkpoint `classes` field is authoritative, not
+stale metadata. `inference.V3_CLASS_ORDER` and `onnx_inference.V3_CLASS_ORDER` therefore both
+use `('fresh', 'rotten', 'semi_fresh')`, and `resolve_v3_class_order()` prefers the
+checkpoint's own `classes`/`class_to_idx` over the module default.
+
+### Provenance limitation (open)
+
+The ONNX export script is **not available** — neither in this repository nor alongside the
+training artifacts. The graph records `producer: pytorch`, `graph: main_graph`, an empty
+`custom_metadata_map`, and no class labels, so the export step itself cannot be audited. What
+is established here is the index order of *this specific graph*, verified against the frozen
+run's own predictions and hashed above. It is **not** a guarantee that a future re-export will
+preserve the order. Before deploying any re-exported model, re-run the empirical check and
+update the pinned SHA-256 in `service/fetch_model.py`.
+
+### Superseded diagnostic on `prepared-v2`
+
+An earlier pass scored the same two candidates on `prepared-v2/val.csv` (2,113 rows) because
+`AgriFreshNET-prepared-v3` was not available locally. That split does not match the
+checkpoint's recorded `validation_images: 1942`, so its figures (0.9554 vs 0.3291 macro-F1)
+are **not** comparable to `best_validation_macro_f1` and are superseded by the run-matched
+numbers above. The direction of the conclusion was unchanged, because both candidates always
+consume identical logits.
+
+### Out of scope: independent test
+
+The figures above are **validation** metrics only. The independent test split is separate and
+must not be mixed with them: its frozen report (`independent_test_v3_report.json`) records
+2,310 samples with macro-F1 `0.9164685904832655` for dataset `AgriFreshNET-prepared-v3`,
+class order `fresh, rotten, semi_fresh`, evaluated after freezing — it played no part in
+selecting the checkpoint order.
 
 ### Dataset identity gate (mandatory)
 
 The checkpoint's own `config` records `dataset: 'AgriFreshNET prepared-v3'` with
-`train_images: 9817` and `validation_images: 1942`. Neither `AgriFreshNET-prepared-v3` nor any
-training run output exists on the local laptop, and `prepared-v1`/`prepared-v2` do not match
-those counts. Scoring v2 would produce numbers that cannot be compared to the checkpoint's
+`train_images: 9817` and `validation_images: 1942`. `AgriFreshNET-prepared-v3` does not exist as a
+directory on the local laptop, and `prepared-v1`/`prepared-v2` do not match those counts (2,113
+validation rows each). The 1,942-image validation rows that exactly match the run are recoverable
+from the frozen run's own `validation_predictions_cpu.csv`, whose `relative_path` column resolves
+against `AgriFreshNET/Processed Data`.
+
+Scoring a mismatched split produces numbers that cannot be compared to the checkpoint's
 `best_validation_macro_f1`, so `check_dataset_identity()` compares the loaded split sizes against
 the checkpoint record and the CLI **refuses to score (exit code 3)** on a mismatch.
 
@@ -228,19 +299,27 @@ falls back to the observed constant when the field is absent.
 | Verdict | Meaning | Action |
 | --- | --- | --- |
 | `CANONICAL ORDER CONFIRMED` | Canonical scores higher; the checkpoint `classes` field is stale metadata | Leave `V3_CLASS_ORDER` unchanged; document the stale field |
-| `CANONICAL ORDER REFUTED` | Checkpoint order scores higher | Correct `V3_CLASS_ORDER` before any integration work |
+| `CANONICAL ORDER REFUTED` | Checkpoint order scores higher | Use the checkpoint order in `V3_CLASS_ORDER` (this is the V3 outcome) |
 | `INCONCLUSIVE` | Both mappings score identically | Do not change anything; investigate the data instead |
 
 Sanity check: the winning mapping should land within a few points of `0.9063059457380639`,
 which is the `best_validation_macro_f1` stored in the checkpoint. A large negative delta means
 the preprocessing or split differs from the original training run, not necessarily that the
-mapping is wrong.
+mapping is wrong. The V3 measurement above lands at `0.905318`, within `0.001` of it, which is
+consistent with the same preprocessing and split as the original run.
 
 ### Reproducibility
 
 The report embeds checkpoint SHA-256, split CSV SHA-256, image root, image count, eval transform,
 `torch`/`torchvision`/Python versions, device, and git commit. Re-running on the same inputs
 reproduces the same numbers; the run is CPU-deterministic (single-threaded-friendly, no RNG use).
+
+The 1,942-image result above was produced without torch: `onnxruntime` ran the exported graph
+over the `relative_path` values listed in `validation_predictions_cpu.csv`, applying the same
+`Resize(256) -> CenterCrop(224) -> ImageNet normalize` transform, and both candidate orders were
+scored from those logits. The run is reproducible from three hashed inputs only:
+`foodloop_model_v3.onnx`, `validation_predictions_cpu.csv`, and
+`AgriFreshNET/Processed Data`.
 
 ### Files
 
@@ -252,17 +331,115 @@ reproduces the same numbers; the run is CPU-deterministic (single-threaded-frien
 | `tests/test_class_order_verification.py` | 30 torch-free tests for the comparison core and identity gate |
 | `reports/v3-class-order-verification.md` | Generated report (not committed; produced by a torch run) |
 
-## Local ONNX Runtime CPU Service (No PyTorch)
+## ONNX Runtime CPU Service (No PyTorch)
 
-Run the FastAPI inference service using the dedicated `food-vision-runtime` virtual environment:
+The FastAPI service in `service/app.py` runs the exported ONNX graph through
+`onnxruntime` `CPUExecutionProvider`. It never imports `torch`.
+
+### Local run
 
 ```powershell
 cd c:\Users\ASUS\FoodLoop\ml\food-vision
+pip install -r service\requirements.txt
 $env:FOOD_VISION_ONNX_PATH = "C:\Users\ASUS\FoodLoop-data\food-vision-models\foodloop_model_v3.onnx"
-C:\Users\ASUS\FoodLoop-data\food-vision-runtime\.venv\Scripts\python.exe -m uvicorn service.app:app --host 127.0.0.1 --port 8000
+python service\app.py            # honours $env:PORT, defaults to 8000
 ```
 
-Endpoints:
-- `GET http://127.0.0.1:8000/health` — returns service readiness and ONNX provider info (`503` if model is unavailable).
-- `POST http://127.0.0.1:8000/predict` — accepts `multipart/form-data` (`image` field, max 4 MB) and returns `predicted_class`, `class_scores`, `inference_time_ms`, `is_calibrated: false`, and safety limitations.
+`FOOD_VISION_ONNX_PATH` is optional: when it is unset the service loads
+`artifacts/foodloop_model_v3.onnx`, the exact path `service/fetch_model.py` writes to. An
+unusable `PORT` value (empty, non-numeric, out of range) falls back to 8000 instead of
+crashing the Start command.
 
+`service/requirements.txt` is deliberately separate from `requirements.txt`: the latter stays
+a minimal dataset-audit set for the laptop, while the service needs FastAPI, Uvicorn,
+onnxruntime, python-multipart, Pillow, and NumPy.
+
+Endpoints:
+- `GET /health` — readiness plus ONNX provider info (`503` when the model is unavailable).
+  Includes `auth_required` so a deployment can be checked without sending a key.
+- `POST /predict` — `multipart/form-data` with an `image` field. Returns `predicted_class`,
+  `class_scores`, `inference_time_ms`, `is_calibrated: false`, and safety limitations.
+
+### Request guards
+
+| Guard | Value | Response |
+| --- | --- | --- |
+| Upload size | 4 MB (`MAX_UPLOAD_BYTES`) | `413 image_too_large` |
+| Pixel budget | 40 MP (`MAX_IMAGE_PIXELS`) | `413 image_too_large` |
+| Format | JPEG / PNG / WebP | `400 invalid_image` |
+| Bearer key | `FOOD_VISION_API_KEY` when set | `401 unauthorized` |
+
+The pixel budget matters more than the byte limit: a 4 MB JPEG can decode to 100 MP, and
+decoding allocates ~3 bytes per pixel. Measured peak RSS on a real Uvicorn process was 82 MB
+idle, 362 MB for a 6000×6000 image, and 712 MB for 9000×9000 — the last one exceeds the
+512 MB Render Free limit, which is why the 40 MP cap exists.
+
+### Render Free deployment
+
+Render Free gives 0.1 CPU, 512 MB RAM, an ephemeral filesystem, no shell access, and
+spin-down after 15 minutes idle (~1 minute cold start).
+
+1. **Root directory:** `ml/food-vision` (the service resolves `src/` relative to
+   `service/app.py`, so the repo root will not work).
+2. **Build command:**
+   ```
+   pip install -r service/requirements.txt && python service/fetch_model.py
+   ```
+3. **Start command:**
+   ```
+   python service/app.py
+   ```
+   Render injects `PORT` and `__main__` binds it via `resolve_port()`. A missing, empty,
+   non-numeric, or out-of-range value falls back to 8000 rather than failing the boot.
+4. **Environment variables:**
+   | Variable | Required | Purpose |
+   | --- | --- | --- |
+   | `FOOD_VISION_ONNX_PATH` | optional | Path to the ONNX file; defaults to `artifacts/foodloop_model_v3.onnx`, so it can be omitted when the build step downloads there |
+   | `FOOD_VISION_MODEL_URL` | yes (build) | HTTPS URL the build step downloads the model from |
+   | `FOOD_VISION_MODEL_SHA256` | optional | Overrides the audited default hash |
+   | `FOOD_VISION_API_KEY` | recommended | Enables Bearer auth on `/predict` |
+5. **Vercel side:** set `FOOD_VISION_CLOUD_URL` to the Render URL and `FOOD_VISION_API_KEY`
+   to the same key. Both are server-only; neither is `NEXT_PUBLIC_`.
+
+### Model distribution (the ONNX file is not in Git)
+
+`.gitignore` excludes `*.onnx` and `ml/food-vision/artifacts/`, so the 6.09 MB graph must be
+supplied at build time. `service/fetch_model.py` downloads it from `FOOD_VISION_MODEL_URL`,
+verifies SHA-256 `48ade9fd874928b2ccf5083405cb0041d69c78d9bed97228b0a6f85b8f9f0729`, and
+writes it to `FOOD_VISION_ONNX_PATH`. A hash mismatch deletes the partial file and fails the
+build, so a corrupted or substituted model can never serve traffic.
+
+Host the file anywhere reachable over HTTPS (a release asset, an object store, or a private
+bucket with a signed URL). Do not commit it and do not paste it into an environment variable.
+
+### Cold start and the Vercel function limit
+
+A spun-down Render Free instance takes ~1 minute to boot, which no Vercel function may hold
+open. The feature therefore does **not** raise the inference timeout; it keeps the total
+server time bounded and moves the wait into the browser:
+
+1. `src/lib/food-vision-client.ts` probes `GET /health` with a 2.5 s budget
+   (`COLD_START_PROBE_BUDGET_MS`). A refusal, a timeout, or a platform 5xx means the instance
+   is still booting, so the client returns `warming_up` with `retryAfterSeconds = 20`
+   (`COLD_START_RETRY_AFTER`) **without** opening the inference request.
+2. A `200` whose `model_loaded` is `true` means the graph is ready, and inference proceeds
+   with the existing 10 s budget.
+3. A `503` carrying our own `{"status": "unavailable"}` body means the process is up but the
+   model failed to load. That is returned as `model_unavailable`, never retried.
+4. `src/app/api/food-vision/predict/route.ts` maps `warming_up` to HTTP 503 plus a
+   `Retry-After` header and declares `export const maxDuration = 30`.
+5. `src/components/food-image/food-image-check.tsx` waits `Retry-After` seconds (capped at
+   20) in the browser and retries once, so the cold start never consumes function time.
+
+`MAX_REQUEST_BUDGET_MS` (probe + inference, 12.5 s) stays well below `maxDuration`; a
+regression test asserts that bound so the timeout cannot silently drift upward.
+
+### Known limits before Production
+
+- The `warming_up` path is only exercised against mocks so far. Verifying it end to end
+  requires a deployed Render service that has actually spun down.
+- `DEFAULT_DATASET_VERSION` in `onnx_inference.py` still reports
+  `AgriFreshNET-prepared-v2` while the checkpoint was trained on `prepared-v3`. This is a
+  cosmetic label in the API response, not a mapping error.
+- Render Free has no persistent disk, so the model is re-downloaded on every deploy and on
+  every cold start that follows a restart.

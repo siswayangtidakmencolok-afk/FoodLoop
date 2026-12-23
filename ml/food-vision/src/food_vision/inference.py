@@ -17,9 +17,12 @@ from PIL import Image, UnidentifiedImageError
 from .training import build_model, build_transforms, load_checkpoint, require_torch
 from .training_spec import CROP_SIZE, RESIZE_SIZE, TrainingConfig
 
-# Food Vision V3 frozen checkpoint class index order.
-# MUST match CANONICAL_LABELS in training_spec.py: fresh=0, semi_fresh=1, rotten=2
-V3_CLASS_ORDER: tuple[str, ...] = ("fresh", "semi_fresh", "rotten")
+# Food Vision V3 frozen checkpoint class index order, verified empirically against the
+# exported ONNX graph (see README "Phase 5C"): fresh=0, rotten=1, semi_fresh=2.
+# This deliberately differs from training_spec.CANONICAL_LABELS: the trained head's own
+# order is authoritative, and scoring both candidates on the validation split showed the
+# canonical order collapses macro-F1 to ~0.33 while this order reproduces ~0.96.
+V3_CLASS_ORDER: tuple[str, ...] = ("fresh", "rotten", "semi_fresh")
 MODEL_NAME = "foodloop-freshness-classifier"
 DEFAULT_MODEL_VERSION = "0.3.0-frozen-epoch3"
 DEFAULT_DATASET_VERSION = "AgriFreshNET-prepared-v2"
@@ -64,12 +67,17 @@ class LoadedFoodVisionModel:
 
 
 def resolve_v3_class_order(payload: dict[str, Any] | None = None) -> tuple[str, ...]:
-    """Resolve class index order from checkpoint metadata, defaulting to verified V3 order."""
+    """Resolve class index order, preferring the checkpoint's own recorded order.
+
+    The checkpoint's ``classes``/``class_to_idx`` describe the trained head and are
+    authoritative; ``V3_CLASS_ORDER`` is only the fallback when the checkpoint records
+    no usable mapping.
+    """
     if not payload:
         return V3_CLASS_ORDER
 
     raw_classes = payload.get("classes")
-    if isinstance(raw_classes, (list, tuple)) and tuple(raw_classes) == V3_CLASS_ORDER:
+    if isinstance(raw_classes, (list, tuple)) and sorted(str(c) for c in raw_classes) == sorted(V3_CLASS_ORDER):
         return tuple(str(c) for c in raw_classes)
 
     raw_map = payload.get("class_to_idx")

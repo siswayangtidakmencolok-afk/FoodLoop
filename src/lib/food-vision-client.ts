@@ -12,6 +12,8 @@ export type FoodVisionErrorCode =
   | "image_too_large"
   | "model_unavailable"
   | "service_unavailable"
+  | "unauthorized"
+  | "warming_up"
   | "timeout"
   | "invalid_response"
   | "inference_failed";
@@ -33,7 +35,7 @@ export type FoodVisionPrediction = {
 
 export type FoodVisionResult =
   | { ok: true; prediction: FoodVisionPrediction }
-  | { ok: false; error: FoodVisionErrorCode; message: string };
+  | { ok: false; error: FoodVisionErrorCode; message: string; retryAfterSeconds?: number };
 
 export type FoodVisionConfig = {
   baseUrl: string;
@@ -41,7 +43,22 @@ export type FoodVisionConfig = {
   target: "local" | "cloud";
 };
 
+/** Budget for the single inference request itself. */
 const DEFAULT_TIMEOUT_MS = 10_000;
+/**
+ * Budget for the cold-start readiness probe (``GET /health``).
+ *
+ * A Render Free instance that spun down needs ~1 minute to boot, which is far beyond what a
+ * serverless function may hold open. Rather than raising the inference timeout past the
+ * platform limit, the probe fails fast and the request reports ``warming_up`` so the caller
+ * retries after ``COLD_START_RETRY_AFTER_SECONDS``.
+ */
+const COLD_START_PROBE_TIMEOUT_MS = 2_500;
+const COLD_START_RETRY_AFTER_SECONDS = 20;
+/** Upper bound for the probe + inference pair, kept well inside any Vercel function limit. */
+export const MAX_REQUEST_BUDGET_MS = COLD_START_PROBE_TIMEOUT_MS + DEFAULT_TIMEOUT_MS;
+export const COLD_START_RETRY_AFTER = COLD_START_RETRY_AFTER_SECONDS;
+export const COLD_START_PROBE_BUDGET_MS = COLD_START_PROBE_TIMEOUT_MS;
 
 const ERROR_MESSAGES: Record<FoodVisionErrorCode, string> = {
   not_configured: "Layanan Food Vision V3 belum dikonfigurasi di server.",
@@ -49,6 +66,8 @@ const ERROR_MESSAGES: Record<FoodVisionErrorCode, string> = {
   image_too_large: "Ukuran foto maksimal 4 MB.",
   model_unavailable: "Model Food Vision V3 belum siap di layanan inferensi.",
   service_unavailable: "Layanan Food Vision V3 tidak dapat dihubungi saat ini.",
+  unauthorized: "Kunci API layanan Food Vision V3 tidak valid. Periksa FOOD_VISION_API_KEY di server.",
+  warming_up: "Layanan Food Vision V3 sedang disiapkan. Coba lagi sekitar 20 detik lagi.",
   timeout: "Layanan Food Vision V3 terlalu lama merespons.",
   invalid_response: "Respons layanan Food Vision V3 tidak valid.",
   inference_failed: "Inferensi Food Vision V3 gagal dijalankan.",
@@ -87,7 +106,7 @@ export function resolveFoodVisionConfig(
     ok: true,
     config: {
       baseUrl: rawUrl.replace(/\/+$/, ""),
-      apiKey: isProd ? apiKey : apiKey,
+      apiKey,
       target,
     },
   };
@@ -151,13 +170,70 @@ export function parseFoodVisionPrediction(raw: unknown): FoodVisionPrediction | 
   };
 }
 
+export type FoodVisionServiceStatus = "ready" | "warming_up" | "unavailable";
+
+/**
+ * Probe ``GET /health`` with a short, fail-fast budget.
+ *
+ * This is what keeps the feature inside the platform function limit: instead of holding a
+ * request open for the ~60 s Render Free boot, the probe gives up after
+ * ``COLD_START_PROBE_TIMEOUT_MS`` and the caller is told to retry.
+ *
+ * A sleeping Render instance refuses connections or times out, so a network failure means
+ * "still booting". An HTTP response with our own ``status: "unavailable"`` body means the
+ * process is up but the ONNX model failed to load, which retrying cannot fix.
+ */
+export async function probeFoodVisionService(
+  config: FoodVisionConfig,
+  timeoutMs: number = COLD_START_PROBE_TIMEOUT_MS,
+): Promise<FoodVisionServiceStatus> {
+  const headers: Record<string, string> = {};
+  if (config.apiKey) headers.Authorization = `Bearer ${config.apiKey}`;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(`${config.baseUrl}/health`, { method: "GET", headers, signal: controller.signal });
+    let body: unknown = null;
+    try {
+      body = await response.json();
+    } catch {
+      body = null;
+    }
+    const health = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
+
+    if (response.ok) return health.model_loaded === true ? "ready" : "warming_up";
+    // Our service answered: it is running, so a retry will not reload a broken model.
+    if (health.status === "unavailable" || health.model_loaded === false) return "unavailable";
+    // Platform-level 502/503/504 while the instance boots.
+    return "warming_up";
+  } catch {
+    return "warming_up";
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function predictFoodVision(params: {
   bytes: Uint8Array;
   mimeType: string;
   config: FoodVisionConfig;
   timeoutMs?: number;
+  /**
+   * Opt-in readiness probe. The route enables it for the cloud target only: a local
+   * loopback service is always warm, so probing would add a pointless round trip.
+   */
+  probeHealth?: boolean;
+  probeTimeoutMs?: number;
 }): Promise<FoodVisionResult> {
-  const { bytes, mimeType, config, timeoutMs = DEFAULT_TIMEOUT_MS } = params;
+  const {
+    bytes,
+    mimeType,
+    config,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    probeHealth,
+    probeTimeoutMs = COLD_START_PROBE_TIMEOUT_MS,
+  } = params;
   if (bytes.length === 0) return { ok: false, error: "invalid_image", message: foodVisionErrorMessage("invalid_image") };
   if (bytes.length > MAX_IMAGE_BYTES) return { ok: false, error: "image_too_large", message: foodVisionErrorMessage("image_too_large") };
 
@@ -167,6 +243,20 @@ export async function predictFoodVision(params: {
 
   const headers: Record<string, string> = {};
   if (config.apiKey) headers.Authorization = `Bearer ${config.apiKey}`;
+
+  // A spun-down Render Free instance refuses connections for ~1 minute. Probing first keeps
+  // the total request time bounded instead of burning the inference timeout on a dead socket.
+  if (probeHealth === true) {
+    const status = await probeFoodVisionService(config, probeTimeoutMs);
+    if (status === "warming_up") {
+      const code: FoodVisionErrorCode = "warming_up";
+      return { ok: false, error: code, message: foodVisionErrorMessage(code), retryAfterSeconds: COLD_START_RETRY_AFTER_SECONDS };
+    }
+    if (status === "unavailable") {
+      const code: FoodVisionErrorCode = "model_unavailable";
+      return { ok: false, error: code, message: foodVisionErrorMessage(code) };
+    }
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -199,13 +289,15 @@ export async function predictFoodVision(params: {
     const errObj = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
     const remoteCode = typeof errObj.error === "string" ? errObj.error : "";
     const mapped: FoodVisionErrorCode =
-      remoteCode === "model_unavailable" || response.status === 503
-        ? "model_unavailable"
-        : remoteCode === "invalid_image" || response.status === 400
-          ? "invalid_image"
-          : remoteCode === "image_too_large" || response.status === 413
-            ? "image_too_large"
-            : "inference_failed";
+      remoteCode === "unauthorized" || response.status === 401
+        ? "unauthorized"
+        : remoteCode === "model_unavailable" || response.status === 503
+          ? "model_unavailable"
+          : remoteCode === "invalid_image" || response.status === 400
+            ? "invalid_image"
+            : remoteCode === "image_too_large" || response.status === 413
+              ? "image_too_large"
+              : "inference_failed";
     return { ok: false, error: mapped, message: foodVisionErrorMessage(mapped) };
   }
 
