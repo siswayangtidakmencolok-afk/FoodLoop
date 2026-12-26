@@ -1,0 +1,21 @@
+# Runtime dependencies for the FoodLoop Food Vision V3 FastAPI service only.
+#
+# This file is intentionally separate from ../requirements.txt, which stays a
+# minimal dataset-audit set for the local laptop. Install this one only where the
+# ONNX service actually runs (Render, Docker, or the food-vision-runtime venv):
+#
+#   pip install -r service/requirements.txt
+#
+# PyTorch/torchvision are NOT listed: the service runs the exported ONNX graph
+# through onnxruntime CPUExecutionProvider and must never import torch.
+#
+# Plain `uvicorn` (not `uvicorn[standard]`) is deliberate: the extra
+# uvloop/httptools/watchfiles wheels add resident memory that Render Free
+# (512 MB) cannot spare for a single-worker inference service.
+
+fastapi>=0.115,<1.0
+uvicorn>=0.30,<1.0
+onnxruntime>=1.18,<2.0
+python-multipart>=0.0.9
+Pillow>=10.0.0
+numpy>=1.24.0

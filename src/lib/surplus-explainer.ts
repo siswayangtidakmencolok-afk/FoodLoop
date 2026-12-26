@@ -1,5 +1,5 @@
 // Surplus Explainer: validasi input, fakta deterministik untuk AI, dan validasi output AI.
-// Tidak memanggil jaringan dan tidak tahu format API Gemini; semua fungsi di sini murni.
+// Tidak memanggil jaringan dan tidak tahu format API provider; semua fungsi di sini murni.
 import { computeInsights } from "@/lib/insights";
 import { categoryLabel, isValidDateOnly, parseStoredItems, type FoodItem } from "@/lib/inventory";
 

@@ -40,3 +40,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# ML model checkpoints & exported weights (never commit)
+*.pt
+*.pth
+*.onnx
+ml/food-vision/artifacts/

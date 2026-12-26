@@ -1,0 +1,46 @@
+# FoodLoop Food Vision — Phase 5B baseline training config
+# Used by ml/food-vision/notebooks/train_baseline_mobilenetv3.ipynb
+# Do NOT run training on the local laptop; use Google Colab.
+dataset:
+  name: "AgriFreshNET"
+  prepared_dir: "/content/FoodLoop-data/AgriFreshNET-prepared-v2"
+  image_root: "/content/FoodLoop-data/AgriFreshNET/Processed Data"
+
+presets:
+  smoke:
+    architecture: "mobilenet_v3_small"
+    model_version: "mobilenetv3_small-agrifreshnet-smoke"
+    run_name: "smoke"
+    seed: 1337
+    epochs: 1
+    batch_size: 16
+    learning_rate: 0.001
+    weight_decay: 0.0001
+    image_size: 224
+    resize_size: 256
+    num_workers: 2
+    freeze_backbone_epochs: 1
+    pretrained: true
+    device: "auto"
+    max_samples_per_class: 48
+    output_dir: "runs"
+    checkpoint_dir: "checkpoints"
+
+  baseline:
+    architecture: "mobilenet_v3_small"
+    model_version: "mobilenetv3_small-agrifreshnet-baseline-v1"
+    run_name: "baseline"
+    seed: 1337
+    epochs: 8
+    batch_size: 32
+    learning_rate: 0.001
+    weight_decay: 0.0001
+    image_size: 224
+    resize_size: 256
+    num_workers: 2
+    freeze_backbone_epochs: 1
+    pretrained: true
+    device: "auto"
+    max_samples_per_class: null
+    output_dir: "runs"
+    checkpoint_dir: "checkpoints"

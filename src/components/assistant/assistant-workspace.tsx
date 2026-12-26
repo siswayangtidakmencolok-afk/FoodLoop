@@ -1,7 +1,7 @@
 "use client";
 // FoodLoop AI Workspace: satu percakapan untuk dua kemampuan yang sudah ada di server.
 // - Pertanyaan bebas  → POST /api/knowledge/ask  (Flowise RAG; ringkasan Inventory opsional dihitung server).
-// - "Analisis surplus" → POST /api/assistant/explain (LiteLLM/Gemini; fakta dihitung kode, jawaban divalidasi).
+// - "Analisis surplus" → POST /api/assistant/explain (LiteLLM → Ariaseta; fakta dihitung kode, jawaban divalidasi).
 // Tidak ada jawaban buatan di browser: setiap balasan AI berasal dari salah satu API di atas.
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";

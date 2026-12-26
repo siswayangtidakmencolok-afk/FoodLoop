@@ -1,11 +1,15 @@
-// POST /api/knowledge/ask — Knowledge (RAG) Assistant lewat Flowise. Server-side saja:
-// URL, Chatflow ID, dan API key Flowise tidak pernah dikirim ke browser.
+// POST /api/knowledge/ask — Native RAG pipeline (Qdrant + Ariaseta/DeepSeek).
+// Replaces the previous Flowise dependency while preserving the existing request/response contract.
+// Server-side only: secrets (Gemini key, Qdrant key, LLM key) are never sent to the browser.
 // Body: { question, chatId?, inventory?: { items, today } }. Bila `inventory` ada, ringkasannya dihitung di server
-// (kode deterministik yang sama dengan Waste Insights) dan dikirim ke Flowise sebagai fakta terverifikasi.
+// (kode deterministik yang sama dengan Waste Insights) dan dikirim ke RAG sebagai fakta terverifikasi.
 import {
-  askFlowise,
-  buildFlowiseQuestion,
-  getFlowiseConfig,
+  askRag,
+  getRagConfig,
+  RAG_ERROR_MESSAGES,
+  type RagErrorCode,
+} from "@/lib/rag-client";
+import {
   knowledgeErrorMessage,
   parseChatId,
   parseQuestion,
@@ -21,7 +25,32 @@ function fail(error: KnowledgeErrorCode, status: number) {
   return Response.json({ ok: false, error, message: knowledgeErrorMessage(error) } satisfies KnowledgeResponse, { status });
 }
 
-/** Fakta ringkas untuk Flowise + ringkasan untuk UI. `null` bila tidak dikirim; `"invalid"` bila tidak valid. */
+/** Map RAG-specific error codes to the existing KnowledgeErrorCode contract. */
+function ragErrorToKnowledge(code: RagErrorCode): { error: KnowledgeErrorCode; status: number } {
+  switch (code) {
+    case "not_configured":    return { error: "not_configured",        status: 503 };
+    case "embedding_failed":  return { error: "knowledge_unavailable", status: 502 };
+    case "retrieval_failed":  return { error: "knowledge_unavailable", status: 502 };
+    case "llm_auth":          return { error: "knowledge_unavailable", status: 502 };
+    case "llm_rate_limited":  return { error: "knowledge_unavailable", status: 502 };
+    case "llm_unavailable":   return { error: "knowledge_unavailable", status: 502 };
+    case "llm_failed":        return { error: "knowledge_failed",      status: 502 };
+    case "llm_timeout":       return { error: "knowledge_timeout",     status: 504 };
+    case "knowledge_network": return { error: "knowledge_network",     status: 502 };
+    case "knowledge_timeout": return { error: "knowledge_timeout",     status: 504 };
+    default:                  return { error: "knowledge_failed",      status: 502 };
+  }
+}
+
+/** Human-readable RAG error message, falling back to the existing knowledge message map. */
+function ragErrorMessage(code: RagErrorCode): string {
+  const msg = RAG_ERROR_MESSAGES[code];
+  if (msg) return msg;
+  const { error } = ragErrorToKnowledge(code);
+  return knowledgeErrorMessage(error);
+}
+
+/** Fakta ringkas untuk RAG + ringkasan untuk UI. `null` bila tidak dikirim; `"invalid"` bila tidak valid. */
 function inventoryContext(value: unknown): { facts: string; summary: AppDataSummary } | null | "invalid" {
   if (value === undefined || value === null) return null;
   const parsed = parseExplainRequest(value);
@@ -66,11 +95,17 @@ export async function POST(request: Request) {
   const context = inventoryContext(record.inventory);
   if (context === "invalid") return fail("invalid_context", 400);
 
-  const config = getFlowiseConfig();
+  const config = getRagConfig();
   if (!config) return fail("not_configured", 503);
 
   const chatId = chat.chatId ?? crypto.randomUUID();
-  const result = await askFlowise({ config, chatId, question: buildFlowiseQuestion(parsed.question, context?.facts ?? null) });
-  if (!result.ok) return fail(result.error, 502);
+  const result = await askRag({ config, question: parsed.question, appDataFacts: context?.facts ?? null });
+  if (!result.ok) {
+    const { error, status } = ragErrorToKnowledge(result.error);
+    return Response.json(
+      { ok: false, error, message: ragErrorMessage(result.error) } satisfies KnowledgeResponse,
+      { status },
+    );
+  }
   return Response.json({ ok: true, chatId, appData: context?.summary ?? null, ...result.value } satisfies KnowledgeResponse);
 }

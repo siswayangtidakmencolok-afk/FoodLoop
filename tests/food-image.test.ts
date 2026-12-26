@@ -2,14 +2,14 @@
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { detectImageType, FOLLOW_UP_QUESTIONS, hasUnsafeClaim, MAX_IMAGE_BYTES, needsPhysicalCheck, parseFoodImageAnalysis, validateImage, type FoodImageAnalysis } from "@/lib/food-image";
-import { buildChatBody } from "@/lib/litellm";
+import { buildAriasetaChatBody } from "@/lib/ariaseta";
 import { POST } from "@/app/api/food-image/analyze/route";
 
 console.warn = () => {};
 const realFetch = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = realFetch;
-  for (const k of ["LITELLM_BASE_URL", "LITELLM_API_KEY", "LITELLM_VISION_MODEL"]) delete process.env[k];
+  for (const k of ["ARIASETA_API_KEY", "LITELLM_BASE_URL", "LITELLM_API_KEY", "LITELLM_VISION_MODEL"]) delete process.env[k];
 });
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
@@ -34,7 +34,7 @@ test("validate: empty, too large, unsupported, ok", () => {
 });
 
 test("vision request uses OpenAI-compatible image_url data URL", () => {
-  const body = buildChatBody("m", { systemInstruction: "s", input: "i", schema: {} }, { mimeType: "image/png", base64: "QUJD" });
+  const body = buildAriasetaChatBody("m", { systemInstruction: "s", input: "i", schema: {} }, { mimeType: "image/png", base64: "QUJD" });
   assert.deepEqual(body.messages[1].content, [{ type: "text", text: "i" }, { type: "image_url", image_url: { url: "data:image/png;base64,QUJD" } }]);
 });
 
@@ -86,23 +86,122 @@ test("route: file validation runs before configuration and AI", async () => {
   assert.equal(calls, 0);
 });
 
-test("route: success returns validated analysis and served model; unsafe answer is blocked", async () => {
+test("route: LiteLLM configuration alone no longer configures photo analysis", async () => {
   process.env.LITELLM_BASE_URL = "http://localhost:4000/v1";
-  process.env.LITELLM_API_KEY = "vision-secret";
-  const reply = (content: unknown) => (async () => new Response(
-    JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(content) } }] }),
-    { status: 200, headers: { "x-litellm-model-group": "foodloop-primary", "x-litellm-attempted-fallbacks": "0" } },
-  )) as typeof fetch;
-  globalThis.fetch = reply(good);
-  const ok = await (await upload(PNG)).json();
-  assert.equal(ok.ok, true);
-  assert.equal(ok.model, "foodloop-primary");
-  globalThis.fetch = reply({ ...good, visible_condition: "Roti ini aman dimakan." });
+  process.env.LITELLM_API_KEY = "litellm-secret";
+  process.env.LITELLM_VISION_MODEL = "foodloop-primary";
+  let calls = 0;
+  globalThis.fetch = (async () => { calls += 1; return new Response("{}"); }) as typeof fetch;
+  const response = await upload(PNG);
+  assert.equal(response.status, 503);
+  assert.match(await response.text(), /ARIASETA_API_KEY/);
+  assert.equal(calls, 0);
+});
+
+type Call = { url: string; init: RequestInit };
+
+function ariasetaReply(content: unknown, status = 200, calls: Call[] = [], model = "deepseek-v4-flash"): typeof fetch {
+  return (async (url: string, init: RequestInit) => {
+    calls.push({ url, init });
+    return new Response(
+      JSON.stringify({ model, choices: [{ finish_reason: "stop", message: { content: JSON.stringify(content) } }] }),
+      { status, headers: { "content-type": "application/json" } },
+    );
+  }) as unknown as typeof fetch;
+}
+
+test("route: calls Ariaseta directly with model, bearer key, image data URL and JSON schema", async () => {
+  process.env.ARIASETA_API_KEY = "ariaseta-secret";
+  const calls: Call[] = [];
+  globalThis.fetch = ariasetaReply(good, 200, calls);
+
+  const response = await upload(PNG);
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.ok, true);
+  assert.deepEqual(data.analysis, good);
+  assert.equal(data.model, "deepseek-v4-flash");
+
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "https://router.ariaseta.com/v1/chat/completions");
+  const headers = calls[0].init.headers as Record<string, string>;
+  assert.equal(headers.Authorization, "Bearer ariaseta-secret");
+  assert.equal(headers["Content-Type"], "application/json");
+
+  const body = JSON.parse(String(calls[0].init.body));
+  assert.equal(body.model, "deepseek-v4-flash");
+  assert.equal(body.reasoning_effort, "none");
+  assert.equal(body.response_format.type, "json_schema");
+  assert.equal(body.response_format.json_schema.schema.type, "object");
+  assert.ok(body.response_format.json_schema.schema.required.includes("is_food"));
+  assert.deepEqual(body.messages[1].content[1], {
+    type: "image_url",
+    image_url: { url: `data:image/png;base64,${Buffer.from(PNG).toString("base64")}` },
+  });
+
+  const serialized = String(calls[0].init.body);
+  assert.ok(!serialized.includes("ariaseta-secret"));
+  assert.ok(!calls[0].url.includes("ariaseta-secret"));
+  assert.ok(!serialized.includes("foodloop-primary"));
+});
+
+test("route: unsafe answer is blocked and the key never leaks into the response", async () => {
+  process.env.ARIASETA_API_KEY = "ariaseta-secret";
+  globalThis.fetch = ariasetaReply({ ...good, visible_condition: "Roti ini aman dimakan." });
   const blocked = await upload(PNG);
   const text = await blocked.text();
   assert.equal(blocked.status, 502);
   assert.match(text, /ai_unsafe/);
-  assert.ok(!text.includes("vision-secret"));
+  assert.ok(!text.includes("ariaseta-secret"));
+});
+
+test("route: Ariaseta HTTP failures map to clear error codes", async () => {
+  process.env.ARIASETA_API_KEY = "ariaseta-secret";
+  const cases: [number, string][] = [[400, "ai_bad_request"], [401, "ai_auth"], [403, "ai_auth"], [429, "ai_rate_limited"], [500, "ai_unavailable"], [503, "ai_unavailable"]];
+  for (const [status, code] of cases) {
+    globalThis.fetch = (async () => new Response(JSON.stringify({ error: { message: "upstream detail" } }), { status })) as typeof fetch;
+    const response = await upload(PNG);
+    const text = await response.text();
+    assert.equal(response.status, 502, `HTTP ${status}`);
+    assert.match(text, new RegExp(code), `HTTP ${status}`);
+    assert.ok(!text.includes("upstream detail"), `HTTP ${status} must not leak upstream message`);
+  }
+});
+
+test("route: invalid Ariaseta response and network failure are reported, not thrown", async () => {
+  process.env.ARIASETA_API_KEY = "ariaseta-secret";
+  globalThis.fetch = (async () => new Response("not json", { status: 200 })) as typeof fetch;
+  const invalid = await upload(PNG);
+  assert.equal(invalid.status, 502);
+  assert.match(await invalid.text(), /ai_failed/);
+
+  globalThis.fetch = (async () => { throw new TypeError("fetch failed"); }) as typeof fetch;
+  const down = await upload(PNG);
+  assert.equal(down.status, 502);
+  assert.match(await down.text(), /ai_network/);
+
+  globalThis.fetch = (async () => new Response(JSON.stringify({ choices: [{ finish_reason: "length", message: { content: "{\"is_food\":" } }] }), { status: 200 })) as typeof fetch;
+  const truncated = await upload(PNG);
+  assert.equal(truncated.status, 502);
+  assert.match(await truncated.text(), /ai_incomplete/);
+});
+
+test("route: Ariaseta timeout returns ai_timeout", async (t) => {
+  process.env.ARIASETA_API_KEY = "ariaseta-secret";
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let started: () => void = () => {};
+  const startedPromise = new Promise<void>((resolve) => { started = resolve; });
+  globalThis.fetch = ((_url: string, init: RequestInit) => {
+    started();
+    return new Promise((_, reject) => init.signal?.addEventListener("abort", () => reject(init.signal?.reason)));
+  }) as unknown as typeof fetch;
+
+  const pending = upload(PNG);
+  await startedPromise;
+  t.mock.timers.tick(45_000);
+  const response = await pending;
+  assert.equal(response.status, 502);
+  assert.match(await response.text(), /ai_timeout/);
 });
 
 test("follow-up questions are fixed in code and cover storage time, temperature and handling", () => {

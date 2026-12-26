@@ -1,13 +1,22 @@
 "use client";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { ACCEPTED_TYPES, FOLLOW_UP_QUESTIONS, MAX_IMAGE_BYTES, needsPhysicalCheck, type FoodImageAnalysis, type FoodImageResponse } from "@/lib/food-image";
+import { ACCEPTED_TYPES, FOLLOW_UP_QUESTIONS, MAX_IMAGE_BYTES, needsPhysicalCheck } from "@/lib/food-image";
+import type { FoodVisionClass } from "@/lib/food-vision-client";
+import { runFoodCheckWorkflow, type FoodCheckWorkflowResult } from "@/lib/food-check-workflow";
 
-type State =
+type CheckState =
   | { status: "empty" }
   | { status: "selected" }
-  | { status: "analyzing" }
-  | { status: "error"; message: string }
-  | { status: "done"; analysis: FoodImageAnalysis; model: string };
+  | { status: "checking" }
+  | { status: "validation_error"; message: string }
+  | { status: "done"; result: FoodCheckWorkflowResult };
+
+const CLASS_LABEL: Record<FoodVisionClass, string> = {
+  fresh: "Segar (fresh)",
+  semi_fresh: "Setengah segar (semi_fresh)",
+  rotten: "Busuk / rusak (rotten)",
+};
+const UNCERTAINTY_LABEL = { low: "Rendah", medium: "Sedang", high: "Tinggi" } as const;
 
 const muted = "text-sm text-[var(--muted)]";
 const LEVEL_LABEL = { rendah: "Rendah", sedang: "Sedang", tinggi: "Tinggi" } as const;
@@ -34,26 +43,41 @@ export function FoodImageCheck() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [state, setState] = useState<State>({ status: "empty" });
+  const [state, setState] = useState<CheckState>({ status: "empty" });
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
-  function choose(event: ChangeEvent<HTMLInputElement>) {
-    const next = event.target.files?.[0] ?? null;
-    event.target.value = "";
-    if (!next) return;
-    if (!(ACCEPTED_TYPES as readonly string[]).includes(next.type)) {
-      setState({ status: "error", message: "Format foto harus JPG, PNG, atau WebP." });
-      return;
-    }
-    if (next.size > MAX_IMAGE_BYTES) {
-      setState({ status: "error", message: "Ukuran foto maksimal 4 MB. Gunakan foto yang lebih kecil." });
-      return;
-    }
-    setFile(next);
-    setPreview(URL.createObjectURL(next));
-    setState({ status: "selected" });
+function choose(event: ChangeEvent<HTMLInputElement>) {
+  const next = event.target.files?.[0] ?? null;
+  event.target.value = "";
+
+  if (!next) return;
+
+  if (!(ACCEPTED_TYPES as readonly string[]).includes(next.type)) {
+    setFile(null);
+    setPreview(null);
+    setState({
+      status: "validation_error",
+      message: "Format foto harus JPG, PNG, atau WebP.",
+    });
+    return;
   }
+
+  if (next.size > MAX_IMAGE_BYTES) {
+    setFile(null);
+    setPreview(null);
+    setState({
+      status: "validation_error",
+      message: "Ukuran foto maksimal 4 MB. Gunakan foto yang lebih kecil.",
+    });
+    return;
+  }
+
+  setFile(next);
+  setPreview(URL.createObjectURL(next));
+  setState({ status: "selected" });
+}
+
 
   function clear() {
     setFile(null);
@@ -61,21 +85,14 @@ export function FoodImageCheck() {
     setState({ status: "empty" });
   }
 
-  async function analyze() {
+  async function runCheck() {
     if (!file) return;
-    setState({ status: "analyzing" });
-    try {
-      const form = new FormData();
-      form.append("image", file);
-      const response = await fetch("/api/food-image/analyze", { method: "POST", body: form });
-      const data = (await response.json()) as FoodImageResponse;
-      setState(data.ok ? { status: "done", analysis: data.analysis, model: data.model } : { status: "error", message: data.message });
-    } catch {
-      setState({ status: "error", message: "Tidak dapat menghubungi server FoodLoop. Periksa koneksi lalu coba lagi." });
-    }
+    setState({ status: "checking" });
+    const result = await runFoodCheckWorkflow(file);
+    setState({ status: "done", result });
   }
 
-  const busy = state.status === "analyzing";
+  const busy = state.status === "checking";
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[.9fr_1.1fr]">
       <section className="surface-card space-y-4" aria-labelledby="photo-heading">
@@ -94,7 +111,7 @@ export function FoodImageCheck() {
           </label>
         )}
         <div className="flex flex-wrap gap-2">
-          {file && <button type="button" className="button-primary" disabled={busy} onClick={analyze}>{busy ? "Menganalisis…" : "Analisis foto"}</button>}
+          {file && <button type="button" className="button-primary" disabled={busy} onClick={runCheck}>{busy ? "Memeriksa…" : "Periksa foto"}</button>}
           {file && <button type="button" className="button-secondary" disabled={busy} onClick={() => inputRef.current?.click()}>Ganti foto</button>}
           {file && <button type="button" className="button-secondary" disabled={busy} onClick={clear}>Hapus foto</button>}
         </div>
@@ -102,35 +119,103 @@ export function FoodImageCheck() {
 
       <section className="space-y-4" aria-live="polite">
         <SafetyNotice />
-        {state.status === "empty" && <div className="surface-card"><p className="text-sm font-semibold">Belum ada hasil</p><p className={`mt-1 ${muted}`}>Pilih foto, lalu tekan “Analisis foto”.</p></div>}
-        {state.status === "selected" && <div className="surface-card"><p className="text-sm font-semibold">Foto siap dianalisis</p><p className={`mt-1 ${muted}`}>Tekan “Analisis foto” untuk melihat penjelasan kondisi visualnya.</p></div>}
-        {busy && <p role="status" className="surface-card text-sm text-[var(--muted)]">AI sedang mengamati foto…</p>}
-        {state.status === "error" && <div role="alert" className="status-danger text-sm"><p>{state.message}</p><p className="mt-1">Coba foto lain atau ulangi beberapa saat lagi. Fitur FoodLoop lain tetap dapat digunakan.</p></div>}
+        {state.status === "empty" && <div className="surface-card"><p className="text-sm font-semibold">Belum ada hasil</p><p className={`mt-1 ${muted}`}>Pilih foto, lalu tekan “Periksa foto”.</p></div>}
+        {state.status === "selected" && <div className="surface-card"><p className="text-sm font-semibold">Foto siap diperiksa</p><p className={`mt-1 ${muted}`}>Tekan “Periksa foto” untuk menjalankan klasifikasi Food Vision V3, panduan deterministik, dan penjelasan AI.</p></div>}
+        {busy && <p role="status" className="surface-card text-sm text-[var(--muted)]">Menjalankan Food Vision V3 dan AI Analyze secara paralel…</p>}
+        {state.status === "validation_error" && <div role="alert" className="status-danger text-sm"><p>{state.message}</p></div>}
+
         {state.status === "done" && (
-          <article className="surface-card space-y-5" aria-labelledby="photo-result">
-            <div>
-              <p className="inline-flex rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold uppercase tracking-wide text-[#9a3412]">✦ Dihasilkan AI · {state.model}</p>
-              <h2 id="photo-result" className="mt-3 text-xl font-bold">{state.analysis.is_food ? state.analysis.food_identification : "Foto tampaknya bukan makanan"}</h2>
-              <p className="mt-2 text-sm leading-6"><span className="font-semibold">Kondisi yang tampak:</span> {state.analysis.visible_condition}</p>
-              <p className={`mt-2 ${muted}`}><span className="font-semibold text-[var(--foreground)]">Tingkat keyakinan AI: {LEVEL_LABEL[state.analysis.confidence_or_uncertainty.level]}.</span> {state.analysis.confidence_or_uncertainty.reason}</p>
-            </div>
-            <List title="Yang terlihat di foto" entries={state.analysis.visual_indicators} />
-            <List title="Kemungkinan masalah (belum pasti)" entries={state.analysis.possible_concerns} />
-            <List title="Yang tidak dapat dipastikan dari foto" entries={state.analysis.limitations} />
-            <section>
-              <h3 className="text-sm font-bold">Pertanyaan untuk Anda periksa sendiri</h3>
-              <p className={`mt-1 ${muted}`}>Hal-hal ini tidak terlihat di foto, tetapi sering lebih menentukan.</p>
-              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-6">{FOLLOW_UP_QUESTIONS.map((q) => <li key={q}>{q}</li>)}</ul>
-            </section>
-            <List title="Langkah selanjutnya" entries={state.analysis.recommended_action} />
-            {needsPhysicalCheck(state.analysis) && (
-              <div role="note" className="status-alert text-sm leading-6">
-                <p className="font-semibold">Perlu pemeriksaan langsung.</p>
-                <p>Hasil foto ini belum cukup untuk memutuskan. Periksa makanan secara langsung tanpa mencicipi. Jika makanan akan dibagikan atau dijual, ikuti pedoman keamanan pangan resmi atau tanyakan kepada petugas yang kompeten. Jika ragu, jangan dikonsumsi.</p>
+          <>
+            {/* 1. Food Vision V3 (ONNX) */}
+            {state.result.cv.ok ? (
+              <article className="surface-card space-y-3" aria-labelledby="vision-v3-result">
+                <p className="inline-flex rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold uppercase tracking-wide text-[#9a3412]">
+                  Model CV · {state.result.cv.prediction.model_version} · {state.result.cv.prediction.inference_time_ms} ms
+                </p>
+                <h2 id="vision-v3-result" className="text-lg font-bold">{CLASS_LABEL[state.result.cv.prediction.predicted_class]}</h2>
+                <p className="text-sm">
+                  <span className="font-semibold">Skor model (belum dikalibrasi):</span> {(state.result.cv.prediction.raw_confidence * 100).toFixed(1)}% ·{" "}
+                  <span className="font-semibold">Ketidakpastian:</span> {UNCERTAINTY_LABEL[state.result.cv.prediction.uncertainty_status]}
+                </p>
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  <div className="rounded-lg border border-[var(--line)] p-2">Fresh: {(state.result.cv.prediction.class_scores.fresh * 100).toFixed(1)}%</div>
+                  <div className="rounded-lg border border-[var(--line)] p-2">Semi-Fresh: {(state.result.cv.prediction.class_scores.semi_fresh * 100).toFixed(1)}%</div>
+                  <div className="rounded-lg border border-[var(--line)] p-2">Rotten: {(state.result.cv.prediction.class_scores.rotten * 100).toFixed(1)}%</div>
+                </div>
+                <p className="text-xs text-[var(--muted)]">{state.result.cv.prediction.confidence_note}</p>
+              </article>
+            ) : (
+              <div role="alert" className="status-danger text-sm">
+                <p className="font-semibold">Food Vision V3 tidak tersedia</p>
+                <p className="mt-1">{state.result.cv.message}</p>
               </div>
             )}
-            <p className="border-t border-[var(--line)] pt-3 text-xs text-[var(--muted)]">Ini pengamatan visual oleh AI, bukan hasil uji laboratorium. Akurasinya belum diukur dengan dataset uji.</p>
-          </article>
+
+            {/* 2. Deterministic Decision Support */}
+            <article className="surface-card space-y-3" aria-labelledby="decision-support-result">
+              <p className="inline-flex rounded-full border border-[var(--line)] px-3 py-1 text-xs font-bold uppercase tracking-wide text-[var(--muted)]">
+                Decision Support Deterministik
+              </p>
+              <h2 id="decision-support-result" className="text-base font-bold">Panduan Keputusan</h2>
+              <p className="text-sm leading-6">{state.result.decision.visual_condition_summary}</p>
+              <List title="Langkah yang disarankan" entries={state.result.decision.recommended_actions} />
+              <List title="Batasan" entries={state.result.decision.limitations} />
+            </article>
+
+            {/* 3. AI Analyze (LiteLLM / Ariaseta) */}
+            {state.result.ai.ok ? (
+              <article className="surface-card space-y-5" aria-labelledby="photo-result">
+                <div>
+                  <p className="inline-flex rounded-full bg-[var(--accent-soft)] px-3 py-1 text-xs font-bold uppercase tracking-wide text-[#9a3412]">✦ Penjelasan AI · {state.result.ai.model}</p>
+                  <h2 id="photo-result" className="mt-3 text-xl font-bold">{state.result.ai.analysis.is_food ? state.result.ai.analysis.food_identification : "Foto tampaknya bukan makanan"}</h2>
+                  <p className="mt-2 text-sm leading-6"><span className="font-semibold">Kondisi yang tampak:</span> {state.result.ai.analysis.visible_condition}</p>
+                  <p className={`mt-2 ${muted}`}><span className="font-semibold text-[var(--foreground)]">Tingkat keyakinan AI: {LEVEL_LABEL[state.result.ai.analysis.confidence_or_uncertainty.level]}.</span> {state.result.ai.analysis.confidence_or_uncertainty.reason}</p>
+                  {state.result.ai.analysis.is_food &&
+  state.result.ai.analysis.confidence_or_uncertainty.level === "rendah" && (
+    <div className="status-alert mt-3 text-sm">
+      <p className="font-semibold">Hasil visual belum meyakinkan.</p>
+      <p className="mt-1">
+        Coba foto ulang dengan cahaya lebih terang, jarak lebih dekat,
+        dan permukaan makanan yang fokus.
+      </p>
+    </div>
+  )}
+                </div>
+                <List title="Yang terlihat di foto" entries={state.result.ai.analysis.visual_indicators} />
+                <List title="Kemungkinan masalah (belum pasti)" entries={state.result.ai.analysis.possible_concerns} />
+                <List title="Yang tidak dapat dipastikan dari foto" entries={state.result.ai.analysis.limitations} />
+                <section>
+                  <h3 className="text-sm font-bold">Pertanyaan untuk Anda periksa sendiri</h3>
+                  <p className={`mt-1 ${muted}`}>Hal-hal ini tidak terlihat di foto, tetapi sering lebih menentukan.</p>
+                  <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-6">{FOLLOW_UP_QUESTIONS.map((q) => <li key={q}>{q}</li>)}</ul>
+                </section>
+                <List title="Langkah selanjutnya" entries={state.result.ai.analysis.recommended_action} />
+                {needsPhysicalCheck(state.result.ai.analysis) && (
+  <div role="note" className="status-alert text-sm leading-6">
+    <p className="font-semibold">Perlu pemeriksaan langsung.</p>
+    <p>
+      Hasil foto ini belum cukup untuk memutuskan. Periksa makanan secara
+      langsung tanpa mencicipi. Jika makanan akan dibagikan atau dijual,
+      ikuti pedoman keamanan pangan resmi atau tanyakan kepada petugas yang
+      kompeten. Jika ragu, jangan dikonsumsi.
+    </p>
+  </div>
+)}
+
+<p className="text-xs leading-5 text-[var(--muted)]">
+  Hasil FoodLoop merupakan pengamatan visual, bukan hasil uji laboratorium
+  atau jaminan keamanan pangan. Skor model belum dikalibrasi dan hasil
+  foto tidak dapat memastikan keberadaan bakteri atau toksin.
+</p>
+                
+              </article>
+            ) : (
+              <div role="alert" className="status-danger text-sm">
+                <p className="font-semibold">AI Analyze tidak tersedia</p>
+                <p className="mt-1">{state.result.ai.message} Fitur FoodLoop lain tetap dapat digunakan.</p>
+              </div>
+            )}
+          </>
         )}
       </section>
     </div>

@@ -1,31 +1,30 @@
+# Keputusan provider: Ariaseta satu-satunya provider AI (DeepSeek pada paket aktif pengguna).
+# Tidak ada provider berbayar lain dan tidak ada rantai fallback: bila Ariaseta gagal, permintaan gagal
+# dengan status jelas dan aplikasi menampilkan pesan error, bukan diam-diam pindah provider.
+#
+# Model ID diverifikasi langsung dari `GET https://router.ariaseta.com/v1/models` (2026-12-20):
+# `deepseek-v4-flash` tersedia dan mendukung chat, vision, serta response_format json_schema.
+#
+# `allowed_openai_params: [reasoning_effort]` wajib ada: LiteLLM menolak parameter ini untuk model
+# ber-prefix `openai/` kecuali diizinkan eksplisit. Klien FoodLoop mengirim `reasoning_effort: "none"`
+# karena `deepseek-v4-flash` adalah model reasoning: pada effort default ia menghabiskan ~1.800-3.300
+# token untuk reasoning di dalam `max_tokens`, sehingga `finish_reason` menjadi `length` dan jawaban
+# JSON terpotong. Dengan "none": reasoning_tokens=0 dan finish_reason=stop (diuji langsung ke Ariaseta).
 model_list:
   - model_name: foodloop-primary
     litellm_params:
-      model: gemini/gemini-3.5-flash-lite
-      api_key: os.environ/GEMINI_API_KEY
+      model: openai/deepseek-v4-flash
+      api_base: https://router.ariaseta.com/v1
+      api_key: os.environ/ARIASETA_API_KEY
+      allowed_openai_params: ["reasoning_effort"]
 
+  # Alias lama; dipertahankan agar konfigurasi yang masih menyebut nama ini tetap menuju Ariaseta.
   - model_name: foodloop-ariaseta
     litellm_params:
       model: openai/deepseek-v4-flash
-      api_key: os.environ/ARIASETA_API_KEY
       api_base: https://router.ariaseta.com/v1
-
-  - model_name: foodloop-groq
-    litellm_params:
-      model: groq/openai/gpt-oss-120b
-      api_key: os.environ/GROQ_API_KEY
-
-  - model_name: foodloop-openrouter
-    litellm_params:
-      model: openrouter/nvidia/nemotron-3.5-super-vl
-      api_key: os.environ/OPENROUTER_API_KEY
-
-router_settings:
-  fallbacks:
-    - foodloop-primary:
-        - foodloop-ariaseta
-        - foodloop-groq
-        - foodloop-openrouter
+      api_key: os.environ/ARIASETA_API_KEY
+      allowed_openai_params: ["reasoning_effort"]
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
