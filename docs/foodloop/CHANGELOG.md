@@ -1,3 +1,147 @@
+## 2026-12-23 — Food Vision V3: verifikasi runtime nyata + dependensi tes service (branch `feature/food-vision-dataset`)
+
+### Masalah yang ditemukan
+- venv `food-vision-runtime` tidak memuat `pytest`, `httpx`, `PyYAML`, sehingga suite tes
+  service/entrypoint tidak bisa dijalankan pada interpreter manapun di mesin ini.
+- `ml/food-vision/requirements.txt` tidak menyebut `httpx` yang diimpor
+  `fastapi.testclient` pada `tests/test_service.py` dan `tests/test_vercel_entrypoint.py`.
+
+### Diubah (minimal)
+- `ml/food-vision/requirements.txt`: baris `httpx>=0.27` + komentar penunjuk ke
+  `service/requirements.txt` untuk dependensi runtime inferensi. File root tetap set audit
+  dataset tanpa torch.
+- venv runtime (di luar repo): `pip install pytest httpx PyYAML`. Tidak mengubah isi repo.
+
+### Bukti nyata yang dijalankan (interpreter venv runtime, bukan mock)
+- SHA-256 model ONNX lokal `48ade9fd874928b2ccf5083405cb0041d69c78d9bed97228b0a6f85b8f9f0729`
+  — identik dengan `DEFAULT_SHA256` di `service/fetch_model.py` dan `main.py`.
+- SHA-256 checkpoint `12a4973d440816d58153f71abf492cb6bdba1feed2f90026b8eabb299434226c`
+  cocok dengan `freeze_manifest.json` run epoch-3.
+- Kontrak sesi ONNX dibaca langsung dari `onnxruntime`: input bernama `images` dengan shape
+  `[batch_size,3,224,224]` `tensor(float)`; output bernama `logits` shape `[batch_size,3]`
+  `tensor(float)`; provider `CPUExecutionProvider`. Kode memakai nama dari sesi
+  (`session.get_inputs()[0].name` / `get_outputs()[0].name`), tidak hardcode.
+- Preprocessing adapter: Resize(256, sisi pendek) → CenterCrop(224) → RGB → /255 →
+  normalisasi ImageNet (mean 0.485/0.456/0.406, std 0.229/0.224/0.225) → CHW float32 —
+  sesuai konvensi eval MobileNetV3 yang tercatat di metadata training.
+- Class order jalur ONNX dan PyTorch kini sama-sama `fresh=0, rotten=1, semi_fresh=2`
+  (resolve_v3_class_order memakai mapping checkpoint); dikonfirmasi ulang hari ini.
+- Smoke foto nyata `models/foodvision-v2/test-images/terong.jpg` (60.046 byte):
+  adapter ONNX → `predicted_class=fresh`, `raw_confidence=0.878916`
+  (fresh 0,8789 / rotten 0,1170 / semi_fresh 0,0041), uncertainty `low`, 4 limitations.
+- Jalur service FastAPI (`service/app.py`): `/health` 200 `model_loaded=true`;
+  `/predict` 200 prediksi identik, `inference_time_ms=42,74`; file rusak → 400
+  `invalid_image`.
+- Jalur entrypoint Vercel (`main.py` → `app`): `/health` 200 `model_loaded=true`;
+  `/predict` 200 `fresh` `0.878916` — sama persis dengan adapter langsung (kesetaraan
+  entrypoint ↔ adapter diverifikasi numerik, bukan asumsi).
+- pytest (`-q`) dengan interpreter venv: **122 passed, 0 failed** (59 pada
+  service/entrypoint/fetch/onnx/inference/labels; 63 pada sisa modul dataset) — angka yang
+  sama dengan entri sebelumnya kini benar-benar dijalankan ulang di mesin ini.
+
+### Belum terbukti / langkah verifikasi Production berikutnya
+- Aset GitHub Release `food-vision-v3-model-v1.0.0/foodloop_model_v3.onnx` belum dicek
+  keberadaannya (butuh jaringan); pin SHA sudah siap memvalidasinya saat Build Command.
+- Deploy terpisah sebagai project Vercel Root Directory `ml/food-vision` (entrypoint
+  `main:app`, Build Command `python main.py --fetch-model`, `maxDuration` 60, framework
+  preset `fastapi`), lalu set `FOOD_VISION_CLOUD_URL` (dan `FOOD_VISION_API_KEY` bila
+  dipakai) pada environment Vercel Next.js.
+- E2E browser Food Check → `/api/food-vision/predict` menunggu URL cloud nyata; klaim
+  Production hanya boleh diberikan setelah pengujian itu lulus.
+
+## 2026-12-23 - Food Vision V3: build step Vercel dipisah dari import runtime + guard bundle (tanpa commit/push/deploy) (branch `feature/food-vision-dataset`)
+
+### Akar masalah
+- Build step `python main.py --fetch-model` sebelumnya mengimpor `fastapi`, `onnxruntime`, dan `service.app`
+  hanya untuk mengunduh satu berkas. Vercel menjalankan Build Command sebagai langkah terpisah dari import
+  fungsi, sehingga kegagalan import runtime (wheel tidak cocok dengan Python 3.12, dsb.) akan muncul sebagai
+  "Model provisioning failed" dan menyembunyikan penyebab sebenarnya.
+- `vercel.json` hanya mengandalkan deteksi framework otomatis, dan tidak ada `.vercelignore`. Vercel tidak
+  melakukan tree-shaking untuk Python, sehingga cache uji dan artefak offline ikut masuk bundle.
+- `.vercelignore` sempat dirancang untuk mengecualikan `artifacts/`; itu justru membatalkan alur build â†’
+  runtime yang menjadi alasan build step ada.
+
+### Diubah
+- `ml/food-vision/main.py`: import `fastapi`, `onnxruntime`, dan `service.app` dipindah ke
+  `_create_runtime_app()` / `_load_onnx_model()`, dan blok `__main__` (dispatch `--fetch-model`) diletakkan
+  **di atas** `app = _create_runtime_app()`. Import tingkat modul kini hanya standard library + `service.fetch_model`.
+- `ml/food-vision/tests/test_vercel_entrypoint.py`: fixture `stubbed_model` mem-patch seam baru
+  `_load_onnx_model` (bukan `load_onnx_model` yang sudah tidak ada di tingkat modul), plus tes regresi baru
+  yang menjalankan `--fetch-model` di subprocess dan menegaskan `fastapi`, `onnxruntime`, dan `service.app`
+  tidak masuk `sys.modules`. Suite menjadi 122 tes.
+- `ml/food-vision/vercel.json`: tambah `"framework": "fastapi"` (nilai ini ada di enum skema resmi Vercel)
+  agar deteksi tidak diinferensi.
+- `ml/food-vision/.vercelignore` (baru): mengecualikan `tests/`, `notebooks/`, `scripts/`, `configs/`, cache,
+  dan virtualenv. `artifacts/` **tidak** dikecualikan karena berkas model hasil build harus ikut bundle;
+  `src/` tetap disertakan karena `food_vision.onnx_inference` diimpor saat runtime.
+- `ml/food-vision/README.md`: Framework Preset menjadi `fastapi`, baris `.vercelignore` di tabel berkas,
+  penjelasan pemisahan import build/runtime, dan catatan bahwa Vercel tidak melakukan tree-shaking Python.
+
+### Verifikasi
+- `python -m pytest tests/ -q` di `ml/food-vision`: **122 passed**.
+- Simulasi build di salinan bersih tanpa `artifacts/`: `python main.py --fetch-model` â†’ exit 0, berkas
+  6.093.357 byte tertulis di `artifacts/`.
+- Runtime pada salinan tersebut: `/health` 200 dengan `model_loaded: true`, `/predict` 200
+  (`class_order` `fresh, rotten, semi_fresh`), unggahan > 4 MB â†’ 413, berkas bukan gambar â†’ 400.
+- Fallback bundle read-only (tanpa `artifacts/`): model diunduh ke direktori temp, `/health` 200, dan dengan
+  `FOOD_VISION_API_KEY` diset: tanpa auth 401, Bearer benar 200, Bearer salah 401.
+- JSON `/predict` asli diterima oleh `parseFoodVisionPrediction` dari `src/lib/food-vision-client.ts`
+  (dijalankan lewat harness Node repo): kunci `class_scores` `fresh, rotten, semi_fresh`, `is_calibrated: false`,
+  4 limitations, jumlah skor 1,000000.
+- Model tidak di-commit; tidak ada secret yang dicetak; Next.js, AI Assistant, RAG, Inventory, dan
+  Waste Insights tidak disentuh.
+
+## 2026-12-23 - Food Vision V3: deployment sebagai proyek Vercel Python Runtime terpisah (tanpa commit/push/deploy) (branch `feature/food-vision-dataset`)
+
+### Akar masalah
+- Render Free tidak dapat diprovisikan karena verifikasi kartu pembayaran belum selesai, sehingga service
+  FastAPI + ONNX belum punya host.
+- Service belum bisa dijalankan apa adanya di Vercel Python Runtime: runtime mengimpor variabel `app` dari file
+  entrypoint, bukan menjalankan `uvicorn` lewat Start command seperti Render.
+- Berkas sistem fungsi Vercel **read-only kecuali `/tmp`**, sementara model 6,09 MB tidak ada di Git
+  (`.gitignore` mengecualikan `*.onnx` dan `ml/food-vision/artifacts/`). Tanpa langkah build, model tidak akan
+  pernah ada di dalam bundle.
+- `ml/food-vision/requirements.txt` adalah set audit dataset untuk laptop (Pillow, PyYAML, NumPy, pytest),
+  sehingga tidak boleh menjadi manifest fungsi inferensi. Vercel memilih manifest dengan urutan
+  `pyproject.toml` → `Pipfile.lock` → `Pipfile` → `requirements.txt`, jadi `requirements.txt` akan terpakai bila
+  tidak ada `pyproject.toml`.
+
+### Diubah
+- `ml/food-vision/main.py` (baru): entrypoint Vercel. Menyediakan `app` tingkat modul lewat
+  `create_app(model_loader=load_verified_onnx_model)`, serta `model_url()`, `model_sha256()`,
+  `resolve_onnx_path()` (env → `artifacts/` → `tempfile.gettempdir()`), `verified_or_downloaded()`,
+  `ensure_onnx_file()` (fallback ke `/tmp` bila bundle read-only), `load_verified_onnx_model()`, dan
+  `_build_model()` untuk mode `--fetch-model`. `service/app.py` tetap satu-satunya sumber kebenaran endpoint.
+- `ml/food-vision/service/fetch_model.py`: badan unduhan dipecah menjadi `sha256_of()` dan
+  `download_verified()` agar build step dan runtime memakai verifikasi SHA-256 yang sama.
+  `main()` dan kontrak exit code (0 sukses, 1 gagal) tidak berubah, begitu juga `DEFAULT_SHA256` dan
+  `DEFAULT_DEST`.
+- `ml/food-vision/pyproject.toml` (baru): `requires-python = "~=3.12.0"`, dependency runtime
+  (fastapi, uvicorn, onnxruntime, python-multipart, Pillow, numpy — tanpa torch/pytest), `[tool.vercel]
+  entrypoint = "main:app"`, dan `[tool.vercel.scripts] build = "python main.py --fetch-model"`.
+- `ml/food-vision/vercel.json` (baru): `functions["main.py"].maxDuration = 60` dan `excludeFiles` untuk
+  `tests/`, `notebooks/`, `scripts/`, `configs/`.
+- `ml/food-vision/tests/test_vercel_entrypoint.py` (baru, 22 tes): kontrak `app` (`/health`, `/predict`, auth
+  Bearer), default URL rilis + override env, default/override SHA-256, presedensi `resolve_onnx_path()`,
+  verifikasi berkas yang sudah ada, penggantian berkas korup, `ValueError` tanpa sisa `.part`, fallback `/tmp`
+  saat bundle read-only, serta exit code `_build_model()`. Semua unduhan memakai URI `file://`, tanpa jaringan.
+- `ml/food-vision/README.md`: bagian "Vercel Python Runtime deployment (standalone project)" — setelan proyek,
+  tabel environment variable, alur model dari build ke runtime, batas 4,5 MB body, versi Python 3.12, dan
+  cold start pertama.
+- `docs/foodloop/CHANGELOG.md`: entri ini.
+
+### Catatan
+- Tidak ada perubahan pada Next.js (UI, API, `src/lib/food-vision-client.ts`), AI Photo Analysis, AI Assistant,
+  RAG, Inventory, atau Waste Insights. Tidak ada dependency baru. Berkas ONNX tidak masuk Git.
+- Service FastAPI diverifikasi end-to-end di lokal dengan model asli: `/health` 200 (`model_loaded: true`,
+  `providers: ["CPUExecutionProvider"]`), `/predict` 200 dengan `class_order: ["fresh", "rotten",
+  "semi_fresh"]`, unggahan > 4 MB → `413 image_too_large`, berkas non-gambar → `400 invalid_image`.
+- Build Command diverifikasi terhadap aset rilis asli: 6.093.357 byte, SHA-256
+  `48ade9fd874928b2ccf5083405cb0041d69c78d9bed97228b0a6f85b8f9f0729`.
+- Sisa risiko: batas body Vercel 4,5 MB berdekatan dengan batas unggah 4 MB + overhead multipart; interpreter
+  lokal 3.10 berbeda dari 3.12 yang dipakai Vercel; setiap instance baru memverifikasi ulang hash model.
+- Belum ada commit, push, atau deploy.
+
 ## 2026-12-23 - Food Check: implementasi desain Stitch (mobile + desktop terpisah) (branch `feature/food-vision-dataset`)
 
 ### Akar masalah
@@ -250,8 +394,6 @@
 - Belum ada commit/push/deploy dan tidak ada perubahan environment variable.
 - Uji Ariaseta sungguhan di Preview masih perlu: set `ARIASETA_API_KEY` sebagai secret server di Vercel,
   lalu unggah satu foto di `/food-check` dan pastikan respons 200 dengan `model: deepseek-v4-flash`.
-
-## 2026-12-20 - AI lokal: Ariaseta-only, surplus & RAG terbukti end-to-end (branch `feature/food-vision-dataset`)
 
 ### Akar masalah yang terbukti
 - **Analisis surplus `502 ai_network`**: `AI_PROVIDER=litellm` dengan `LITELLM_BASE_URL=http://localhost:4000/v1`,

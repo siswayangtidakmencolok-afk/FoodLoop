@@ -412,6 +412,109 @@ build, so a corrupted or substituted model can never serve traffic.
 Host the file anywhere reachable over HTTPS (a release asset, an object store, or a private
 bucket with a signed URL). Do not commit it and do not paste it into an environment variable.
 
+### Vercel Python Runtime deployment (standalone project)
+
+Render Free cannot be provisioned while card verification is pending, so the same service can
+be deployed as a **separate** Vercel project that runs the FastAPI app on the Python runtime.
+The Next.js project in the repository root is untouched: it only consumes the URL through
+`FOOD_VISION_CLOUD_URL`.
+
+Deploy it as a new Vercel project with:
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `ml/food-vision` |
+| Framework Preset | `fastapi` (also pinned in `vercel.json`, so detection is not inferred) |
+| Build Command | *(leave empty — `vercel.json` / `pyproject.toml` supply it)* |
+| Install Command | *(leave empty — `pyproject.toml` drives it)* |
+| Start Command | *(not used by Vercel; `app` is imported directly)* |
+| Output Directory | *(not used)* |
+
+The files that make this a Vercel function and do not affect a Render or local run:
+
+| File | Role |
+| --- | --- |
+| `main.py` | Vercel entrypoint. Exposes `app`, resolves and verifies the model at lifespan startup, and implements the `--fetch-model` build mode |
+| `pyproject.toml` | Runtime dependencies and `requires-python = "~=3.12.0"`, `[tool.vercel] entrypoint = "main:app"`, and the `build` script |
+| `vercel.json` | `framework: "fastapi"`, `maxDuration: 60` for `main.py`, and `excludeFiles` for `tests/`, `notebooks/`, `scripts/`, `configs/` |
+| `.vercelignore` | Keeps `tests/`, `notebooks/`, `scripts/`, `configs/`, caches, and virtualenvs out of the bundle; **does not** exclude `artifacts/` |
+| `service/fetch_model.py` | Shared download + SHA-256 verification used by both the build step and the runtime fallback |
+
+`pyproject.toml` exists so the deployment does **not** pick up `requirements.txt`.
+Vercel resolves Python manifests as `pyproject.toml` → `Pipfile.lock` → `Pipfile` →
+`requirements.txt` → …, and that root `requirements.txt` is the laptop dataset-audit set
+(Pillow, PyYAML, NumPy, pytest). Declaring the runtime deps in `pyproject.toml` keeps torch,
+pytest, and PyYAML out of the inference function without touching the audit file.
+
+Environment variables (names only — never commit or paste values):
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `FOOD_VISION_API_KEY` | recommended | Enables Bearer auth on `/predict`; must match the Next.js copy |
+| `FOOD_VISION_MODEL_URL` | optional | Overrides the default GitHub Release asset URL |
+| `FOOD_VISION_MODEL_SHA256` | optional | Overrides the audited SHA-256 |
+| `FOOD_VISION_ONNX_PATH` | optional | Model path; defaults to the build output under `artifacts/` |
+
+`PORT` and a Start Command are **not** used here. Vercel imports `app` from `main.py`;
+`resolve_port()` and `uvicorn.run()` in `service/app.py` stay inside `__main__` and are
+harmless on Vercel.
+
+#### How the model reaches the function
+
+1. The build step runs `python main.py --fetch-model` (declared in `[tool.vercel.scripts]`),
+   which downloads the release asset to `artifacts/foodloop_model_v3.onnx` and verifies its
+   SHA-256. It runs after dependency installation and before the source tree is packed, so the
+   verified file is included in the deployment bundle. A mismatch or a network failure exits
+   non-zero and fails the build instead of shipping a broken function.
+
+   The build step is deliberately import-light. Vercel runs the Build Command in a separate
+   step from the function import, and `main.py` keeps `fastapi`, `onnxruntime`, and
+   `service.app` inside function-scoped imports (`_create_runtime_app()`,
+   `_load_onnx_model()`). Only the standard library and `service.fetch_model` are needed to
+   download the file, and the `--fetch-model` dispatch sits above `app = _create_runtime_app()`.
+   Without that split, a broken runtime import would surface as a model-provisioning failure
+   and hide its real cause; a regression test asserts that running `--fetch-model` in a
+   subprocess leaves `fastapi`, `onnxruntime`, and `service.app` out of `sys.modules`.
+2. At runtime the function filesystem is **read-only except `/tmp`** (500 MB per instance).
+   `resolve_onnx_path()` therefore prefers `FOOD_VISION_ONNX_PATH`, then a bundled
+   `artifacts/foodloop_model_v3.onnx`, then `Path(tempfile.gettempdir())`.
+3. `ensure_onnx_file()` re-verifies the SHA-256 on every cold start. If the bundled copy is
+   missing or corrupt it re-downloads into `/tmp`; if `/tmp` itself is unwritable it raises
+   and the service reports `503 unavailable` through `/health` rather than serving predictions
+   from an unverified graph.
+
+No `vercel --prod` and no `requirements.txt` change are needed, and the ONNX binary stays out
+of Git.
+
+#### Vercel-specific limits
+
+- **Request body limit is 4.5 MB.** The service still enforces its own 4 MB
+  (`MAX_UPLOAD_BYTES`) cap, but a near-4 MB JPEG plus multipart framing can approach the
+  platform ceiling and be rejected with a Vercel 413 before FastAPI sees it. The Food Check UI
+  compresses uploads well below this; if a platform-level 413 ever appears, reduce the client
+  cap rather than raising the service cap.
+- **Python version.** Vercel supports 3.12 (default), 3.13, 3.14, and 3.15, so
+  `requires-python` pins 3.12. A local interpreter older than 3.12 (for example 3.10) can still
+  run the tests, but that is outside the deployed range and is a fidelity gap, not a
+  guarantee.
+- **`maxDuration` 60 s.** The function is capped at 60 s in `vercel.json`; `/predict` on CPU is
+  tens of milliseconds after the model is loaded, so this is only headroom for a cold start.
+- **No persistent disk.** `/tmp` is per-instance and temporary, so every new instance
+  re-verifies and, when the bundle copy is absent, re-downloads the 6.09 MB graph.
+- **No Python tree-shaking.** Vercel ships every file that is not excluded, so
+  `.vercelignore` is what keeps the offline dataset tooling out of the function. It works
+  alongside the `excludeFiles` glob in `vercel.json`, which only controls which files are
+  treated as function sources.
+
+#### First-request cold start
+
+The first invocation on a fresh instance pays module import + SHA-256 verification of 6.09 MB
++ ONNX session creation, which exceeds the 2.5 s `COLD_START_PROBE_BUDGET_MS` used by
+`src/lib/food-vision-client.ts`. The client already handles this: it reports `warming_up`,
+the browser waits `Retry-After` (20 s), and the second attempt hits a warm instance. No timeout
+increase is needed — the existing protocol covers Vercel exactly as it covers a spun-down
+Render instance.
+
 ### Cold start and the Vercel function limit
 
 A spun-down Render Free instance takes ~1 minute to boot, which no Vercel function may hold
@@ -443,3 +546,8 @@ regression test asserts that bound so the timeout cannot silently drift upward.
   cosmetic label in the API response, not a mapping error.
 - Render Free has no persistent disk, so the model is re-downloaded on every deploy and on
   every cold start that follows a restart.
+- `main.py` re-verifies the SHA-256 of the 6.09 MB graph on every cold start. That is a
+  deliberate trade (a substituted model can never serve traffic) but it costs roughly 30-60 ms
+  of hashing per new instance.
+- The Vercel build step downloads the release asset, so the build depends on GitHub
+  reachability. Setting `FOOD_VISION_MODEL_URL` to a mirror removes that dependency.

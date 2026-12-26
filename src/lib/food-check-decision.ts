@@ -185,7 +185,9 @@ export function buildFoodCheckDecision(params: {
       is_calibrated: false,
       note: "Skor softmax mentah belum dikalibrasi; bukan probabilitas keamanan pangan.",
     };
-    limitations.push("Model V3 hanya membedakan 3 kelas visual (fresh, semi_fresh, rotten) dan tidak mengidentifikasi jenis makanan.");
+    limitations.push(
+  "Model V3 dilatih untuk klasifikasi visual buah dan sayuran. Hasil pada jenis makanan di luar cakupan pelatihan tidak tervalidasi. Model hanya membedakan 3 kelas visual (fresh, semi_fresh, rotten) dan tidak mengidentifikasi jenis makanan."
+);
   }
 
   // 2. Food identity (never inferred from 3-class freshness labels)
