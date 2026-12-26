@@ -1,11 +1,12 @@
 """Download the Food Vision V3 ONNX model at build time and verify its SHA-256.
 
 The 6.09 MB ONNX graph is deliberately **not** committed: ``.gitignore`` excludes
-``*.onnx`` and ``ml/food-vision/artifacts/``. Render Free has no shell access and an
-ephemeral filesystem, so the model must be fetched during the build step and written
-to a path the service reads via ``FOOD_VISION_ONNX_PATH``.
+``*.onnx`` and ``ml/food-vision/artifacts/``. Render Free and Vercel both lack a
+persistent filesystem, so the model must be fetched during the build step (or, on
+Vercel, into the writable temp directory - see ``main.py``) and written to a path the
+service reads via ``FOOD_VISION_ONNX_PATH``.
 
-Usage (Render build command):
+Usage (build command):
 
     python service/fetch_model.py
 
@@ -39,6 +40,45 @@ def sha256_of(path: Path) -> str:
     return digest.hexdigest()
 
 
+def download_verified(
+    url: str,
+    dest: Path,
+    expected_sha256: str = DEFAULT_SHA256,
+    timeout: float = 120,
+) -> Path:
+    """Download ``url`` to ``dest``, deleting it unless the SHA-256 matches.
+
+    Shared by the build step (``main``) and the Vercel runtime, which downloads the
+    model into ``/tmp`` on cold start because a deployment bundle is read-only.
+
+    Raises:
+        OSError: the download itself failed (network, DNS, HTTP status).
+        ValueError: the downloaded bytes did not match ``expected_sha256``.
+    """
+    expected = expected_sha256.strip().lower()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_suffix(dest.suffix + ".part")
+
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as response, tmp.open("wb") as out:
+            while True:
+                chunk = response.read(CHUNK_SIZE)
+                if not chunk:
+                    break
+                out.write(chunk)
+    except Exception as exc:
+        tmp.unlink(missing_ok=True)
+        raise OSError(f"Download failed: {exc}") from exc
+
+    actual = sha256_of(tmp)
+    if actual != expected:
+        tmp.unlink(missing_ok=True)
+        raise ValueError(f"SHA-256 mismatch: expected {expected}, got {actual}")
+
+    tmp.replace(dest)
+    return dest
+
+
 def main() -> int:
     url = os.environ.get("FOOD_VISION_MODEL_URL", "").strip()
     expected = os.environ.get("FOOD_VISION_MODEL_SHA256", DEFAULT_SHA256).strip().lower()
@@ -59,29 +99,13 @@ def main() -> int:
         )
         return 1
 
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dest.with_suffix(dest.suffix + ".part")
-
     print(f"Downloading model to {dest} ...")
     try:
-        with urllib.request.urlopen(url, timeout=120) as response, tmp.open("wb") as out:
-            while True:
-                chunk = response.read(CHUNK_SIZE)
-                if not chunk:
-                    break
-                out.write(chunk)
-    except Exception as exc:  # noqa: BLE001 - build step must fail loudly with context
-        tmp.unlink(missing_ok=True)
-        print(f"Download failed: {exc}", file=sys.stderr)
+        download_verified(url, dest, expected_sha256=expected)
+    except (OSError, ValueError) as exc:
+        print(exc, file=sys.stderr)
         return 1
 
-    actual = sha256_of(tmp)
-    if actual != expected:
-        tmp.unlink(missing_ok=True)
-        print(f"SHA-256 mismatch: expected {expected}, got {actual}", file=sys.stderr)
-        return 1
-
-    tmp.replace(dest)
     print(f"Model verified and written: {dest} ({dest.stat().st_size} bytes)")
     return 0
 

@@ -1,0 +1,24 @@
+# Keep the Vercel Python bundle limited to the runtime service.
+# The function has a 500 MB uncompressed limit and Vercel does not tree-shake Python
+# imports, so anything imported only by training/evaluation code must be excluded here.
+#
+# ``src/`` stays: service/app.py and main.py both import food_vision.onnx_inference.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Offline tooling, not reachable from the FastAPI entrypoint.
+notebooks/
+scripts/
+configs/
+tests/
+
+# ``artifacts/`` is deliberately NOT ignored: the Build Command writes the hash-verified
+# graph there and the runtime prefers that copy, which is what avoids a download on the
+# first request. ``.gitignore`` keeps the binary out of Git; a stale local file cannot slip
+# through because ``verified_or_downloaded()`` re-checks the SHA-256 and replaces it.
+
+# Local scratch output.
+*.log
