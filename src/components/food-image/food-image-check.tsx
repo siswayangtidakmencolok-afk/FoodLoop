@@ -41,11 +41,76 @@ function SafetyNotice() {
 
 export function FoodImageCheck() {
   const inputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
   const [state, setState] = useState<CheckState>({ status: "empty" });
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  useEffect(() => () => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+  }, []);
+
+  function stopCamera() {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    setCameraOpen(false);
+  }
+
+  async function openCamera() {
+    setCameraError(null);
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setCameraError("Kamera tidak didukung di browser ini. Silakan gunakan Upload Foto.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraOpen(true);
+      requestAnimationFrame(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          void videoRef.current.play();
+        }
+      });
+    } catch {
+      setCameraError("Izin kamera ditolak atau kamera tidak tersedia. Anda tetap dapat menggunakan Upload Foto.");
+    }
+  }
+
+  function capturePhoto() {
+    const video = videoRef.current;
+    if (!video || video.videoWidth === 0 || video.videoHeight === 0) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return;
+        if (blob.size > MAX_IMAGE_BYTES) {
+          setState({ status: "validation_error", message: "Ukuran foto kamera melebihi 4 MB." });
+          stopCamera();
+          return;
+        }
+        const captured = new File([blob], `camera-${Date.now()}.jpg`, { type: "image/jpeg" });
+        setFile(captured);
+        setPreview(URL.createObjectURL(captured));
+        setState({ status: "selected" });
+        stopCamera();
+      },
+      "image/jpeg",
+      0.9,
+    );
+  }
 
 function choose(event: ChangeEvent<HTMLInputElement>) {
   const next = event.target.files?.[0] ?? null;
@@ -100,20 +165,33 @@ function choose(event: ChangeEvent<HTMLInputElement>) {
           <h2 id="photo-heading" className="text-lg font-bold">1. Pilih foto makanan</h2>
           <p className={`mt-1 ${muted}`}>Satu jenis makanan per foto, pencahayaan cukup, dan dari jarak dekat. JPG, PNG, atau WebP, maksimal 4 MB. Foto tidak disimpan oleh FoodLoop.</p>
         </div>
-        <input ref={inputRef} id="food-photo" type="file" accept={ACCEPTED_TYPES.join(",")} capture="environment" className="sr-only" onChange={choose} />
-        {preview ? (
+        <input ref={inputRef} id="food-photo" type="file" accept={ACCEPTED_TYPES.join(",")} className="sr-only" onChange={choose} />
+        {cameraOpen ? (
+          <div className="space-y-3">
+            <video ref={videoRef} playsInline muted className="max-h-80 w-full rounded-xl border border-[var(--line)] bg-black object-contain" />
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="button-primary" onClick={capturePhoto}>Ambil gambar</button>
+              <button type="button" className="button-secondary" onClick={stopCamera}>Tutup kamera</button>
+            </div>
+          </div>
+        ) : preview ? (
           // eslint-disable-next-line @next/next/no-img-element -- pratinjau blob lokal, bukan aset yang dioptimalkan.
           <img src={preview} alt="Pratinjau foto makanan yang dipilih" className="max-h-80 w-full rounded-xl border border-[var(--line)] object-contain" />
         ) : (
-          <label htmlFor="food-photo" className="flex min-h-40 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--line)] p-6 text-center text-sm text-[var(--muted)] hover:border-[var(--accent)]">
-            <span className="font-semibold text-[var(--foreground)]">Ketuk untuk memilih atau memotret</span>
-            <span className="mt-1">Belum ada foto dipilih</span>
-          </label>
+          <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-[var(--line)] p-6 text-center text-sm text-[var(--muted)]">
+            <p className="font-semibold text-[var(--foreground)]">Pilih sumber foto makanan</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              <button type="button" className="button-primary" onClick={() => inputRef.current?.click()}>Upload Foto</button>
+              <button type="button" className="button-secondary" onClick={openCamera}>Ambil Foto</button>
+            </div>
+          </div>
         )}
+        {cameraError && <p role="alert" className="text-xs text-[var(--danger)]">{cameraError}</p>}
         <div className="flex flex-wrap gap-2">
-          {file && <button type="button" className="button-primary" disabled={busy} onClick={runCheck}>{busy ? "Memeriksa…" : "Periksa foto"}</button>}
-          {file && <button type="button" className="button-secondary" disabled={busy} onClick={() => inputRef.current?.click()}>Ganti foto</button>}
-          {file && <button type="button" className="button-secondary" disabled={busy} onClick={clear}>Hapus foto</button>}
+          {file && !cameraOpen && <button type="button" className="button-primary" disabled={busy} onClick={runCheck}>{busy ? "Memeriksa…" : "Periksa foto"}</button>}
+          {file && !cameraOpen && <button type="button" className="button-secondary" disabled={busy} onClick={() => inputRef.current?.click()}>Ganti foto</button>}
+          {file && !cameraOpen && <button type="button" className="button-secondary" disabled={busy} onClick={openCamera}>Ambil ulang</button>}
+          {file && !cameraOpen && <button type="button" className="button-secondary" disabled={busy} onClick={clear}>Hapus foto</button>}
         </div>
       </section>
 
@@ -207,7 +285,7 @@ function choose(event: ChangeEvent<HTMLInputElement>) {
   atau jaminan keamanan pangan. Skor model belum dikalibrasi dan hasil
   foto tidak dapat memastikan keberadaan bakteri atau toksin.
 </p>
-                
+
               </article>
             ) : (
               <div role="alert" className="status-danger text-sm">

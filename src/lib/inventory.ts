@@ -22,6 +22,8 @@ export type FoodItem = {
   unit: string;
   /** Tanggal saja, format "YYYY-MM-DD" (tanpa zona waktu). */
   availableUntil?: string;
+  /** ID gambar opsional yang disimpan di IndexedDB lokal. */
+  imageId?: string;
   /** Waktu ISO 8601, diisi sekali saat item dibuat. */
   createdAt: string;
 };
@@ -130,8 +132,12 @@ export function generateId(): string {
 }
 
 function cleanInput(input: FoodItemInput): FoodItemInput {
-  const { availableUntil, ...rest } = input;
-  return availableUntil ? { ...rest, availableUntil } : rest;
+  const { availableUntil, imageId, ...rest } = input;
+  return {
+    ...rest,
+    ...(availableUntil ? { availableUntil } : {}),
+    ...(imageId ? { imageId } : {}),
+  };
 }
 
 export function createFoodItem(
@@ -167,6 +173,7 @@ function isStoredFoodItem(value: unknown): value is FoodItem {
     v.unit.trim().length > 0 &&
     (v.availableUntil === undefined ||
       (typeof v.availableUntil === "string" && isValidDateOnly(v.availableUntil))) &&
+    (v.imageId === undefined || (typeof v.imageId === "string" && v.imageId.length > 0)) &&
     typeof v.createdAt === "string" &&
     !Number.isNaN(Date.parse(v.createdAt))
   );
@@ -176,4 +183,41 @@ function isStoredFoodItem(value: unknown): value is FoodItem {
 export function parseStoredItems(data: unknown): FoodItem[] {
   if (!Array.isArray(data)) return [];
   return data.filter(isStoredFoodItem);
+}
+
+export type InventoryItemStatus = "expired" | "soon" | "ok" | "no-date";
+export type InventoryStatusFilter = "all" | InventoryItemStatus;
+export type InventorySortOrder = "newest" | "date-asc" | "date-desc";
+
+export function getInventoryItemStatus(item: FoodItem, today: string, soonDays = 3): InventoryItemStatus {
+  if (!item.availableUntil) return "no-date";
+  if (item.availableUntil < today) return "expired";
+  // Compare YYYY-MM-DD lexicographically or via UTC day diff
+  const [ty, tm, td] = today.split("-").map(Number);
+  const [iy, im, id] = item.availableUntil.split("-").map(Number);
+  const diffDays = Math.round((Date.UTC(iy, im - 1, id) - Date.UTC(ty, tm - 1, td)) / 86_400_000);
+  return diffDays <= soonDays ? "soon" : "ok";
+}
+
+export function filterByStatus(
+  items: FoodItem[],
+  status: InventoryStatusFilter,
+  today: string,
+): FoodItem[] {
+  return status === "all" ? items : items.filter((item) => getInventoryItemStatus(item, today) === status);
+}
+
+export function sortInventoryItems(items: FoodItem[], sort: InventorySortOrder): FoodItem[] {
+  const copy = [...items];
+  if (sort === "newest") {
+    return copy.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  return copy.sort((a, b) => {
+    if (!a.availableUntil && !b.availableUntil) return b.createdAt.localeCompare(a.createdAt);
+    if (!a.availableUntil) return 1;
+    if (!b.availableUntil) return -1;
+    return sort === "date-asc"
+      ? a.availableUntil.localeCompare(b.availableUntil)
+      : b.availableUntil.localeCompare(a.availableUntil);
+  });
 }
