@@ -1,0 +1,788 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — FoodLoop</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5C3A21',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F3E5D8',
+        'on-primary-container': '#3D2411',
+        'secondary': '#9C6B3F',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EFE2D3',
+        'on-secondary-container': '#4A311A',
+        'tertiary': '#3E6248',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#E2EDE5',
+        'on-tertiary-container': '#213B28',
+        'success': '#3E6248',
+        'on-success': '#FFFFFF',
+        'success-container': '#E2EDE5',
+        'on-success-container': '#213B28',
+        'warning': '#A85D26',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FBEAD8',
+        'on-warning-container': '#592D0B',
+        'error': '#A84D35',
+        'on-error': '#FFFFFF',
+        'error-container': '#FAE5DE',
+        'on-error-container': '#5C2214',
+        'background': '#FBF8F3',
+        'on-background': '#241B15',
+        'surface': '#FBF8F3',
+        'surface-dim': '#E4D8C8',
+        'surface-bright': '#FFFFFF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F5EFE6',
+        'surface-container': '#EDE4D8',
+        'surface-container-high': '#E4D8C8',
+        'surface-container-highest': '#DDD0BF',
+        'on-surface': '#241B15',
+        'on-surface-variant': '#5E4C3E',
+        'outline': '#8A7666',
+        'outline-variant': '#E2D7CA',
+        'inverse-surface': '#2C221B',
+        'inverse-on-surface': '#F5EFE6',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Hanken Grotesk"', 'sans-serif'],
+        'body': ['"Hanken Grotesk"', 'sans-serif'],
+        'label': ['"Hanken Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Horizontal Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant">
+      <div class="max-w-[1280px] mx-auto px-page-margin h-14 flex items-center justify-between gap-gutter-xl">
+        <!-- Brand + Primary Horizontal Links -->
+        <div class="flex items-center gap-gutter-xl">
+          <a href="#dashboard" class="flex items-center gap-gutter-sm shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-sm">
+            <div class="w-8 h-8 rounded-sm bg-primary text-on-primary flex items-center justify-center shrink-0" aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 21c-4.5-3.2-7-6.8-7-10.5C5 6.8 8 4 12 4s7 2.8 7 6.5c0 3.7-2.5 7.3-7 10.5Z"></path>
+                <path d="M12 10v7"></path>
+                <path d="M12 13l3-2"></path>
+              </svg>
+            </div>
+            <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">FoodLoop</span>
+          </a>
+
+          <nav aria-label="Global navigation" class="flex items-center gap-1">
+            <a href="#dashboard" aria-current="page" class="relative px-3 py-1.5 rounded-sm bg-primary-container text-on-primary-container font-label text-label-lg transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Dashboard</span>
+            </a>
+            <a href="../screens/food-check-desktop/FoodCheckDesktop.html" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Food Check</span>
+            </a>
+            <a href="#inventory" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Inventory</span>
+              <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm tabular-nums" data-design-text-token="label-sm">42</span>
+            </a>
+            <a href="#insights" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Insights</span>
+            </a>
+            <a href="#reports" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Reports</span>
+            </a>
+          </nav>
+        </div>
+
+        <!-- Right: Demo Indicator, State Switcher & Profile Menu -->
+        <div class="flex items-center gap-gutter-md">
+          <div class="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant" role="group" aria-label="Dashboard view state">
+            <span class="font-label text-label-sm text-on-surface-variant pr-1" data-design-text-token="label-sm">Demo:</span>
+            <button type="button" onclick="setDashboardState(&#39;live&#39;)" data-view-btn="live" class="px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">Live</button>
+            <button type="button" onclick="setDashboardState(&#39;loading&#39;)" data-view-btn="loading" class="px-2 py-0.5 rounded-full text-on-surface-variant font-label text-label-sm hover:text-on-surface">Loading</button>
+            <button type="button" onclick="setDashboardState(&#39;empty&#39;)" data-view-btn="empty" class="px-2 py-0.5 rounded-full text-on-surface-variant font-label text-label-sm hover:text-on-surface">Empty</button>
+          </div>
+
+          <div class="relative">
+            <button type="button" onclick="toggleProfileMenu()" aria-expanded="false" id="profile-menu-btn" class="inline-flex items-center gap-gutter-sm px-2 py-1 rounded-full bg-surface-container-low border border-outline-variant hover:border-secondary transition-colors duration-state-change ease-state-change focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <span class="w-7 h-7 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-label text-label-md" data-design-text-token="label-md">ML</span>
+              <span class="font-label text-label-md text-on-surface pr-1" data-design-text-token="label-md">Maya Lin</span>
+              <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+            </button>
+
+            <div id="profile-dropdown" class="hidden absolute right-0 mt-2 w-52 rounded bg-surface-container-lowest border border-outline-variant shadow-sm py-1.5 z-40">
+              <div class="px-gutter-md py-1.5 border-b border-outline-variant">
+                <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Home Kitchen</p>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Sample demo workspace</p>
+              </div>
+              <a href="#settings" class="flex items-center gap-gutter-sm px-gutter-md py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-body text-body-md">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+                <span data-design-text-token="body-md">Account settings</span>
+              </a>
+              <a href="#preferences" class="flex items-center gap-gutter-sm px-gutter-md py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-body text-body-md">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+                <span data-design-text-token="body-md">Storage preferences</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Content -->
+    <main id="dashboard" class="flex-1 max-w-[1280px] w-full mx-auto px-page-margin py-section flex flex-col gap-section">
+
+      <!-- 1. Editorial Welcome / Overview Banner -->
+      <section aria-labelledby="dash-heading" class="relative rounded bg-surface-container-low border border-outline-variant p-gutter-xl overflow-hidden">
+        <!-- Subtle Botanical Line Illustration Accent -->
+        <svg aria-hidden="true" viewBox="0 0 180 120" class="hidden lg:block absolute right-6 top-2 w-44 h-28 text-secondary opacity-20 pointer-events-none fill-none stroke-current" stroke-width="1.4" stroke-linecap="round">
+          <path d="M20 105 C 65 88, 105 58, 155 18"></path>
+          <path d="M72 78 C 58 62, 58 46, 74 36 C 86 48, 86 64, 72 78 Z"></path>
+          <path d="M108 55 C 122 40, 140 42, 150 56 C 134 66, 118 66, 108 55 Z"></path>
+          <path d="M132 34 C 126 20, 134 10, 148 8 C 152 22, 144 32, 132 34 Z"></path>
+        </svg>
+
+        <div class="relative flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs max-w-prose">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="font-label text-label-sm text-on-secondary-container uppercase tracking-wider" data-design-text-token="label-sm">Kitchen overview · Demo dataset</span>
+            </div>
+            <h1 id="dash-heading" class="font-headline text-headline-lg text-on-surface text-balance" data-design-text-token="headline-lg">Keep your kitchen fresh, waste less</h1>
+            <p class="font-body text-body-lg text-on-surface-variant text-pretty" data-design-text-token="body-lg">
+              Monitor active food inventory, spot items nearing expiration, and prioritize what to use or inspect next.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+            <a href="../screens/food-check-desktop/FoodCheckDesktop.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[18px] text-tertiary" aria-hidden="true">document_scanner</span>
+              <span data-design-text-token="label-lg">Check food freshness</span>
+            </a>
+
+            <button type="button" onclick="openAddModal()" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-sm bg-primary text-on-primary font-label text-label-lg hover:opacity-90 active:scale-[0.99] transition-opacity duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Add food inventory</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIVE STATE CONTENT -->
+      <div id="dash-live" class="flex flex-col gap-section">
+
+        <!-- 2. Food Inventory Overview: Architectural Summary Strip + Recently Added Table -->
+        <section aria-labelledby="inventory-heading" class="rounded bg-surface-container-lowest border border-outline-variant shadow-sm overflow-hidden">
+          <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-outline-variant border-b border-outline-variant bg-surface-container-lowest">
+            <div class="p-gutter-xl flex items-center justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Total active food items</span>
+                <span id="stat-total" class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">42</span>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">4 categories</span>
+            </div>
+
+            <div class="p-gutter-xl flex items-center justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Approaching expiration</span>
+                <span class="font-headline text-headline-lg text-warning tabular-nums" data-design-text-token="headline-lg">6</span>
+              </div>
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>
+                Within 48h
+              </span>
+            </div>
+
+            <div class="p-gutter-xl flex items-center justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Requiring attention</span>
+                <span class="font-headline text-headline-lg text-primary tabular-nums" data-design-text-token="headline-lg">3</span>
+              </div>
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">
+                Inspect or use
+              </span>
+            </div>
+          </div>
+
+          <div class="p-gutter-xl flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-sm">
+                <h2 id="inventory-heading" class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Recently added food</h2>
+                <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">· Sample entries</span>
+              </div>
+              <a href="#inventory" class="font-label text-label-lg text-primary hover:underline" data-design-text-token="label-lg">View all inventory</a>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-outline-variant text-on-surface-variant font-label text-label-md">
+                    <th class="py-2.5 pr-4 font-semibold" data-design-text-token="label-md">Item</th>
+                    <th class="py-2.5 px-4 font-semibold" data-design-text-token="label-md">Category</th>
+                    <th class="py-2.5 px-4 font-semibold" data-design-text-token="label-md">Quantity</th>
+                    <th class="py-2.5 px-4 font-semibold" data-design-text-token="label-md">Est. window</th>
+                    <th class="py-2.5 pl-4 font-semibold text-right" data-design-text-token="label-md">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-inventory-body" class="divide-y divide-outline-variant font-body text-body-md">
+                  <tr class="hover:bg-surface-container-low transition-colors">
+                    <td class="py-3 pr-4 text-on-surface" data-design-text-token="body-md">Strawberries (organic)</td>
+                    <td class="py-3 px-4 text-on-surface-variant" data-design-text-token="body-md">Fruit</td>
+                    <td class="py-3 px-4 text-on-surface-variant tabular-nums" data-design-text-token="body-md">450 g</td>
+                    <td class="py-3 px-4 text-on-surface-variant tabular-nums" data-design-text-token="body-md">1 day left</td>
+                    <td class="py-3 pl-4 text-right">
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">Use soon</span>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-surface-container-low transition-colors">
+                    <td class="py-3 pr-4 text-on-surface" data-design-text-token="body-md">Hass Avocados</td>
+                    <td class="py-3 px-4 text-on-surface-variant" data-design-text-token="body-md">Fruit</td>
+                    <td class="py-3 px-4 text-on-surface-variant tabular-nums" data-design-text-token="body-md">3 units</td>
+                    <td class="py-3 px-4 text-on-surface-variant tabular-nums" data-design-text-token="body-md">3 days left</td>
+                    <td class="py-3 pl-4 text-right">
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Checked fresh</span>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-surface-container-low transition-colors">
+                    <td class="py-3 pr-4 text-on-surface" data-design-text-token="body-md">Baby Spinach</td>
+                    <td class="py-3 px-4 text-on-surface-variant" data-design-text-token="body-md">Leafy green</td>
+                    <td class="py-3 px-4 text-on-surface-variant tabular-nums" data-design-text-token="body-md">2 bunches</td>
+                    <td class="py-3 px-4 text-on-surface-variant tabular-nums" data-design-text-token="body-md">2 days left</td>
+                    <td class="py-3 pl-4 text-right">
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">Needs check</span>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-surface-container-low transition-colors">
+                    <td class="py-3 pr-4 text-on-surface" data-design-text-token="body-md">Heirloom Tomatoes</td>
+                    <td class="py-3 px-4 text-on-surface-variant" data-design-text-token="body-md">Vegetable</td>
+                    <td class="py-3 px-4 text-on-surface-variant tabular-nums" data-design-text-token="body-md">4 units</td>
+                    <td class="py-3 px-4 text-on-surface-variant tabular-nums" data-design-text-token="body-md">5 days left</td>
+                    <td class="py-3 pl-4 text-right">
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Good</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Editorial Section Separator -->
+        <div class="flex items-center gap-gutter-md text-secondary" aria-hidden="true">
+          <div class="h-px flex-1 bg-outline-variant"></div>
+          <span class="material-symbols-outlined text-[16px]">spa</span>
+          <div class="h-px flex-1 bg-outline-variant"></div>
+        </div>
+
+        <!-- Main 12-Column Grid: Waste Intelligence (7) + Actionable Recommendations (5) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+          <!-- 3. Food Waste Intelligence -->
+          <section aria-labelledby="waste-heading" class="lg:col-span-7 rounded bg-surface-container-lowest border border-outline-variant shadow-sm p-gutter-xl flex flex-col gap-gutter-lg">
+            <header class="flex flex-wrap items-start justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 id="waste-heading" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Food waste intelligence</h2>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">8-week logged usage vs. discarded food (sample demo trend).</p>
+              </div>
+              <div class="inline-flex p-1 rounded bg-surface-container-low border border-outline-variant gap-1" role="group" aria-label="Chart metric">
+                <button type="button" onclick="toggleChartMetric(&#39;kg&#39;)" id="chart-btn-kg" class="px-2.5 py-1 rounded-sm bg-primary text-on-primary font-label text-label-sm">Weight (kg)</button>
+                <button type="button" onclick="toggleChartMetric(&#39;items&#39;)" id="chart-btn-items" class="px-2.5 py-1 rounded-sm text-on-surface-variant font-label text-label-sm hover:text-on-surface">Items</button>
+              </div>
+            </header>
+
+            <!-- Clean SVG Bar Chart -->
+            <div class="rounded bg-surface-container-low border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-lg">
+                  <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-on-surface" data-design-text-token="label-sm">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-tertiary inline-block"></span>
+                    Used before spoilage
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-on-surface" data-design-text-token="label-sm">
+                    <span class="w-2.5 h-2.5 rounded-sm bg-error inline-block"></span>
+                    Discarded
+                  </span>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">-24% waste vs. prior month</span>
+              </div>
+
+              <svg id="waste-chart" viewBox="0 0 600 200" class="w-full h-48 overflow-visible" role="img" aria-label="Eight week food usage and waste trend chart">
+                <line x1="36" y1="20" x2="588" y2="20" stroke="#E2D7CA" stroke-width="1" stroke-dasharray="3 3"></line>
+                <line x1="36" y1="65" x2="588" y2="65" stroke="#E2D7CA" stroke-width="1" stroke-dasharray="3 3"></line>
+                <line x1="36" y1="110" x2="588" y2="110" stroke="#E2D7CA" stroke-width="1" stroke-dasharray="3 3"></line>
+                <line x1="36" y1="155" x2="588" y2="155" stroke="#E2D7CA" stroke-width="1"></line>
+
+                <text x="28" y="24" text-anchor="end" fill="#5E4C3E" font-size="11" font-family="JetBrains Mono, monospace">6</text>
+                <text x="28" y="69" text-anchor="end" fill="#5E4C3E" font-size="11" font-family="JetBrains Mono, monospace">4</text>
+                <text x="28" y="114" text-anchor="end" fill="#5E4C3E" font-size="11" font-family="JetBrains Mono, monospace">2</text>
+                <text x="28" y="159" text-anchor="end" fill="#5E4C3E" font-size="11" font-family="JetBrains Mono, monospace">0</text>
+
+                <g id="chart-bars"></g>
+              </svg>
+            </div>
+
+            <!-- Waste Reduction Insights -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="rounded bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-tertiary" data-design-text-token="label-md">Pattern insight</span>
+                <p class="font-body text-body-sm text-on-surface text-pretty" data-design-text-token="body-sm">
+                  Berries and leafy greens account for 62% of recent discarded produce—mostly between days 4 and 6.
+                </p>
+              </div>
+              <div class="rounded bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-md text-primary" data-design-text-token="label-md">Practical shift</span>
+                <p class="font-body text-body-sm text-on-surface text-pretty" data-design-text-token="body-sm">
+                  Checking produce 48 hours after purchase reduced weekly waste by ~0.7 kg in this sample log.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. Actionable Recommendations -->
+          <section aria-labelledby="recs-heading" class="lg:col-span-5 rounded bg-surface-container-lowest border border-outline-variant shadow-sm p-gutter-xl flex flex-col gap-gutter-lg">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 id="recs-heading" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Recommended actions</h2>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Prioritized by expiration window and condition.</p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm tabular-nums shrink-0" data-design-text-token="label-sm">3 tasks</span>
+            </header>
+
+            <div class="flex flex-col gap-gutter-md">
+              <article class="rounded bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-start justify-between gap-gutter-sm">
+                  <div class="flex flex-col gap-0.5">
+                    <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Use or freeze Strawberries</span>
+                    <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Recent Food Check noted minor bruising · ~24h window.</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm shrink-0" data-design-text-token="label-sm">High</span>
+                </div>
+                <div class="flex items-center gap-gutter-sm pt-1">
+                  <button type="button" onclick="completeTask(this)" class="px-3 py-1.5 rounded-sm bg-primary text-on-primary font-label text-label-md hover:opacity-90">Mark used</button>
+                  <a href="../screens/food-check-desktop/FoodCheckDesktop.html" class="px-3 py-1.5 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-md hover:bg-surface-container">View check</a>
+                </div>
+              </article>
+
+              <article class="rounded bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-start justify-between gap-gutter-sm">
+                  <div class="flex flex-col gap-0.5">
+                    <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Inspect Baby Spinach</span>
+                    <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Stored 5 days in crisper · No visual check logged yet.</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm shrink-0" data-design-text-token="label-sm">Medium</span>
+                </div>
+                <div class="flex items-center gap-gutter-sm pt-1">
+                  <a href="../screens/food-check-desktop/FoodCheckDesktop.html" class="px-3 py-1.5 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-md hover:bg-surface-container">Run Food Check</a>
+                  <button type="button" onclick="completeTask(this)" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-md">Dismiss</button>
+                </div>
+              </article>
+
+              <article class="rounded bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+                <div class="flex items-start justify-between gap-gutter-sm">
+                  <div class="flex flex-col gap-0.5">
+                    <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Refrigerate Hass Avocados</span>
+                    <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Checked firm-ripe · Cold storage extends window by 2–3 days.</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm shrink-0" data-design-text-token="label-sm">Tip</span>
+                </div>
+                <div class="flex items-center gap-gutter-sm pt-1">
+                  <button type="button" onclick="completeTask(this)" class="px-3 py-1.5 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-md hover:bg-surface-container">Mark done</button>
+                </div>
+              </article>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- Bottom Grid: Food Freshness Overview (6) + Recent Activity (6) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+          <!-- 5. Food Freshness Overview (Food Check Highlight) -->
+          <section aria-labelledby="freshness-heading" class="lg:col-span-6 rounded bg-surface-container-lowest border border-outline-variant shadow-sm p-gutter-xl flex flex-col gap-gutter-lg">
+            <header class="flex items-start justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center gap-gutter-sm">
+                  <h2 id="freshness-heading" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Food freshness checks</h2>
+                  <span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-sm" data-design-text-token="label-sm">Fruits &amp; Vegetables</span>
+                </div>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Recent computer-vision surface inspections.</p>
+              </div>
+              <a href="../screens/food-check-desktop/FoodCheckDesktop.html" class="px-3 py-1.5 rounded-sm bg-surface-container-low text-on-surface border border-outline-variant font-label text-label-md hover:bg-surface-container shrink-0" data-design-text-token="label-md">New check</a>
+            </header>
+
+            <div class="flex flex-col divide-y divide-outline-variant border-y border-outline-variant">
+              <div class="py-3 flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrB65lA_W16Azthij0lRf1q6-XujjB-7LfRua19iuLRF2bM5LyC1BxFQKjZav7aK2xoOuZH5injZlRqA3pBBSxfuNLkbQHUEfAWk2KJL5rM_omyDP_q9wb46R_eiO1vCIrGGfQa6N1Atx4svMpzhRU_zfSl3VK6DWRhdqMpNOARm9tjRwV51pgHuSl1nxbHvloun3pze2wx8frlIDFRyAF0rPpAF4a5Wzr_giFd_T9Ga2f9ax09PQALu" alt="Hass Avocado check" class="w-12 h-12 rounded-sm object-cover border border-outline-variant shrink-0">
+                  <div class="flex flex-col">
+                    <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Hass Avocado</span>
+                    <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Checked 2h ago · Visual match 0.86</span>
+                  </div>
+                </div>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                  Looks fresh
+                </span>
+              </div>
+
+              <div class="py-3 flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCn4lmUggIu7lPuJx0HW4soafp_FwhqG-GY6VQrPlu3hMK3guXIgVi16366lFHLxspmatnaHgt9nXb_TRzPN9-8-l9kkrtj2fQRMf18YUVQpvXWeqLuoYaPoyDj_4o8kTytCEYa7VbdATC4ebg2WjWpSoEctLp2cE4G9dVxWO4cB7hoBEagUcuEKMD26MizESffrLOy09NpYDA9NrUyp1CoPFtMdx0trqCXrVrySw050oMg-p8V9Q_O7_EhkWE" alt="Strawberries check" class="w-12 h-12 rounded-sm object-cover border border-outline-variant shrink-0">
+                  <div class="flex flex-col">
+                    <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Strawberries</span>
+                    <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Checked yesterday · Visual match 0.79</span>
+                  </div>
+                </div>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>
+                  Aging signs
+                </span>
+              </div>
+            </div>
+
+            <div role="note" class="flex items-start gap-gutter-sm p-gutter-md rounded bg-surface-container-low text-on-surface-variant border border-outline-variant">
+              <span class="material-symbols-outlined text-[18px] text-tertiary shrink-0 mt-0.5" aria-hidden="true">info</span>
+              <p class="font-body text-body-sm text-pretty" data-design-text-token="body-sm">
+                Visual inspection estimates surface condition for fruits and vegetables only. It cannot certify food safety or detect pathogens.
+              </p>
+            </div>
+          </section>
+
+          <!-- 6. Recent Activity -->
+          <section aria-labelledby="activity-heading" class="lg:col-span-6 rounded bg-surface-container-lowest border border-outline-variant shadow-sm p-gutter-xl flex flex-col gap-gutter-lg">
+            <header class="flex items-center justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 id="activity-heading" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Recent activity</h2>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Latest inventory updates, food checks, and actions.</p>
+              </div>
+            </header>
+
+            <ul class="flex flex-col divide-y divide-outline-variant">
+              <li class="py-3 flex items-start justify-between gap-gutter-md">
+                <div class="flex items-start gap-gutter-md">
+                  <div class="w-8 h-8 rounded-full bg-success-container text-on-success-container flex items-center justify-center shrink-0 mt-0.5">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">document_scanner</span>
+                  </div>
+                  <div class="flex flex-col">
+                    <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Checked <strong>Hass Avocado</strong> via Food Check</span>
+                    <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Result: Looks fresh · AI explanation viewed</span>
+                  </div>
+                </div>
+                <span class="font-label text-label-sm text-on-surface-variant shrink-0 tabular-nums" data-design-text-token="label-sm">2h ago</span>
+              </li>
+
+              <li class="py-3 flex items-start justify-between gap-gutter-md">
+                <div class="flex items-start gap-gutter-md">
+                  <div class="w-8 h-8 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0 mt-0.5">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add_box</span>
+                  </div>
+                  <div class="flex flex-col">
+                    <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Added <strong>2 bunches Baby Spinach</strong> to inventory</span>
+                    <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Crisper drawer · Est. 7-day window</span>
+                  </div>
+                </div>
+                <span class="font-label text-label-sm text-on-surface-variant shrink-0 tabular-nums" data-design-text-token="label-sm">5h ago</span>
+              </li>
+
+              <li class="py-3 flex items-start justify-between gap-gutter-md">
+                <div class="flex items-start gap-gutter-md">
+                  <div class="w-8 h-8 rounded-full bg-warning-container text-on-warning-container flex items-center justify-center shrink-0 mt-0.5">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">schedule</span>
+                  </div>
+                  <div class="flex flex-col">
+                    <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Flagged <strong>Strawberries</strong> as Use soon</span>
+                    <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Food Check detected minor surface bruising</span>
+                  </div>
+                </div>
+                <span class="font-label text-label-sm text-on-surface-variant shrink-0 tabular-nums" data-design-text-token="label-sm">Yesterday</span>
+              </li>
+
+              <li class="py-3 flex items-start justify-between gap-gutter-md">
+                <div class="flex items-start gap-gutter-md">
+                  <div class="w-8 h-8 rounded-full bg-surface-container text-on-surface-variant flex items-center justify-center shrink-0 mt-0.5">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+                  </div>
+                  <div class="flex flex-col">
+                    <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Marked <strong>1L Oat Milk</strong> as used</span>
+                    <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Logged before expiration · 0 g wasted</span>
+                  </div>
+                </div>
+                <span class="font-label text-label-sm text-on-surface-variant shrink-0 tabular-nums" data-design-text-token="label-sm">2d ago</span>
+              </li>
+            </ul>
+          </section>
+
+        </div>
+      </div>
+
+      <!-- LOADING SKELETON STATE -->
+      <div id="dash-loading" class="hidden flex flex-col gap-section" aria-busy="true" aria-label="Loading dashboard data">
+        <div class="rounded bg-surface-container-lowest border border-outline-variant p-gutter-xl grid grid-cols-3 gap-gutter-xl">
+          <div class="h-14 rounded bg-surface-container animate-pulse"></div>
+          <div class="h-14 rounded bg-surface-container animate-pulse"></div>
+          <div class="h-14 rounded bg-surface-container animate-pulse"></div>
+        </div>
+        <div class="grid grid-cols-12 gap-gutter-xl">
+          <div class="col-span-7 h-72 rounded bg-surface-container-lowest border border-outline-variant p-gutter-xl">
+            <div class="h-6 w-48 rounded bg-surface-container animate-pulse mb-4"></div>
+            <div class="h-44 w-full rounded bg-surface-container animate-pulse"></div>
+          </div>
+          <div class="col-span-5 h-72 rounded bg-surface-container-lowest border border-outline-variant p-gutter-xl flex flex-col gap-gutter-md">
+            <div class="h-6 w-40 rounded bg-surface-container animate-pulse"></div>
+            <div class="h-20 w-full rounded bg-surface-container animate-pulse"></div>
+            <div class="h-20 w-full rounded bg-surface-container animate-pulse"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EMPTY STATE -->
+      <div id="dash-empty" class="hidden rounded bg-surface-container-lowest border border-outline-variant p-gutter-xl py-20 flex flex-col items-center text-center gap-gutter-lg">
+        <div class="w-14 h-14 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
+          <span class="material-symbols-outlined text-[28px]" aria-hidden="true">inventory_2</span>
+        </div>
+        <div class="flex flex-col gap-gutter-xs max-w-md">
+          <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">No inventory tracked yet</h2>
+          <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+            Add your first food items or run a quick Food Check on a fruit or vegetable to start building waste insights.
+          </p>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" onclick="openAddModal()" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-2.5 rounded-sm bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg">Add food inventory</span>
+          </button>
+          <a href="../screens/food-check-desktop/FoodCheckDesktop.html" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-2.5 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low">
+            <span data-design-text-token="label-lg">Try Food Check</span>
+          </a>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Add Inventory Modal -->
+  <div id="add-modal" class="hidden fixed inset-0 z-50 bg-inverse-surface/40 flex items-center justify-center p-gutter-lg" role="dialog" aria-modal="true" aria-labelledby="add-modal-title">
+    <div class="w-full max-w-md rounded bg-surface-container-lowest border border-outline-variant shadow-sm p-gutter-xl flex flex-col gap-gutter-lg">
+      <div class="flex items-center justify-between">
+        <h2 id="add-modal-title" class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Add food inventory</h2>
+        <button type="button" onclick="closeAddModal()" aria-label="Close modal" class="w-8 h-8 rounded-sm border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form onsubmit="submitNewItem(event)" class="flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-1">
+          <label for="item-name" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Item name</label>
+          <input id="item-name" type="text" required placeholder="e.g. Honeycrisp Apples" class="rounded-sm border-outline-variant bg-surface-container-lowest font-body text-body-md text-on-surface focus:border-primary focus:ring-primary">
+        </div>
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <div class="flex flex-col gap-1">
+            <label for="item-cat" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Category</label>
+            <select id="item-cat" class="rounded-sm border-outline-variant bg-surface-container-lowest font-body text-body-md text-on-surface focus:border-primary focus:ring-primary">
+              <option>Fruit</option>
+              <option>Vegetable</option>
+              <option>Leafy green</option>
+              <option>Pantry / Dairy</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="item-qty" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Quantity</label>
+            <input id="item-qty" type="text" required placeholder="e.g. 4 units" class="rounded-sm border-outline-variant bg-surface-container-lowest font-body text-body-md text-on-surface focus:border-primary focus:ring-primary">
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+          <button type="button" onclick="closeAddModal()" class="px-gutter-lg py-2 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg">Cancel</button>
+          <button type="submit" class="px-gutter-lg py-2 rounded-sm bg-primary text-on-primary font-label text-label-lg hover:opacity-90">Save item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const CHART_DATA = {
+      kg: [
+        { label: 'W1', used: 4.8, wasted: 1.4 },
+        { label: 'W2', used: 5.1, wasted: 1.2 },
+        { label: 'W3', used: 4.6, wasted: 1.3 },
+        { label: 'W4', used: 5.4, wasted: 1.0 },
+        { label: 'W5', used: 5.2, wasted: 0.9 },
+        { label: 'W6', used: 5.6, wasted: 0.8 },
+        { label: 'W7', used: 5.5, wasted: 0.7 },
+        { label: 'W8', used: 5.8, wasted: 0.6 }
+      ],
+      items: [
+        { label: 'W1', used: 18, wasted: 5 },
+        { label: 'W2', used: 20, wasted: 4 },
+        { label: 'W3', used: 17, wasted: 5 },
+        { label: 'W4', used: 21, wasted: 3 },
+        { label: 'W5', used: 20, wasted: 3 },
+        { label: 'W6', used: 22, wasted: 2 },
+        { label: 'W7', used: 21, wasted: 2 },
+        { label: 'W8', used: 24, wasted: 2 }
+      ]
+    };
+
+    function renderChart(metric) {
+      const data = CHART_DATA[metric];
+      const maxVal = metric === 'kg' ? 6 : 24;
+      const g = document.getElementById('chart-bars');
+      const startX = 56;
+      const stepX = 68;
+      const baseY = 155;
+      const heightMax = 135;
+
+      g.innerHTML = data.map((d, i) => {
+        const x = startX + i * stepX;
+        const usedH = Math.round((d.used / maxVal) * heightMax);
+        const wasteH = Math.round((d.wasted / maxVal) * heightMax);
+        return (
+          '<g>' +
+          '<rect x="' + x + '" y="' + (baseY - usedH) + '" width="18" height="' + usedH + '" rx="3" fill="#3E6248" />' +
+          '<rect x="' + (x + 22) + '" y="' + (baseY - wasteH) + '" width="18" height="' + wasteH + '" rx="3" fill="#A84D35" />' +
+          '<text x="' + (x + 20) + '" y="176" text-anchor="middle" fill="#5E4C3E" font-size="11" font-family="Hanken Grotesk, sans-serif">' + d.label + '</text>' +
+          '</g>'
+        );
+      }).join('');
+    }
+
+    function toggleChartMetric(metric) {
+      renderChart(metric);
+      const isKg = metric === 'kg';
+      document.getElementById('chart-btn-kg').className = isKg
+        ? 'px-2.5 py-1 rounded-sm bg-primary text-on-primary font-label text-label-sm'
+        : 'px-2.5 py-1 rounded-sm text-on-surface-variant font-label text-label-sm hover:text-on-surface';
+      document.getElementById('chart-btn-items').className = !isKg
+        ? 'px-2.5 py-1 rounded-sm bg-primary text-on-primary font-label text-label-sm'
+        : 'px-2.5 py-1 rounded-sm text-on-surface-variant font-label text-label-sm hover:text-on-surface';
+    }
+
+    function toggleProfileMenu() {
+      const dd = document.getElementById('profile-dropdown');
+      const btn = document.getElementById('profile-menu-btn');
+      const isHidden = dd.classList.toggle('hidden');
+      btn.setAttribute('aria-expanded', String(!isHidden));
+    }
+
+    function setDashboardState(state) {
+      ['live', 'loading', 'empty'].forEach((s) => {
+        document.getElementById('dash-' + s).classList.toggle('hidden', s !== state);
+      });
+      document.querySelectorAll('[data-view-btn]').forEach((btn) => {
+        const active = btn.getAttribute('data-view-btn') === state;
+        btn.className = active
+          ? 'px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm'
+          : 'px-2 py-0.5 rounded-full text-on-surface-variant font-label text-label-sm hover:text-on-surface';
+      });
+    }
+
+    function completeTask(btn) {
+      const card = btn.closest('article');
+      if (!card) return;
+      card.style.opacity = '0.55';
+      btn.textContent = 'Done';
+      btn.disabled = true;
+    }
+
+    function openAddModal() {
+      document.getElementById('add-modal').classList.remove('hidden');
+    }
+
+    function closeAddModal() {
+      document.getElementById('add-modal').classList.add('hidden');
+    }
+
+    function submitNewItem(e) {
+      e.preventDefault();
+      const name = document.getElementById('item-name').value.trim();
+      const cat = document.getElementById('item-cat').value;
+      const qty = document.getElementById('item-qty').value.trim();
+      if (!name) return;
+      const tbody = document.getElementById('recent-inventory-body');
+      const row = document.createElement('tr');
+      row.className = 'hover:bg-surface-container-low transition-colors';
+      row.innerHTML =
+        '<td class="py-3 pr-4 text-on-surface">' + name + '</td>' +
+        '<td class="py-3 px-4 text-on-surface-variant">' + cat + '</td>' +
+        '<td class="py-3 px-4 text-on-surface-variant tabular-nums">' + qty + '</td>' +
+        '<td class="py-3 px-4 text-on-surface-variant tabular-nums">5 days left</td>' +
+        '<td class="py-3 pl-4 text-right"><span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm">Just added</span></td>';
+      tbody.prepend(row);
+      const totalEl = document.getElementById('stat-total');
+      totalEl.textContent = String(parseInt(totalEl.textContent, 10) + 1);
+      setDashboardState('live');
+      closeAddModal();
+      e.target.reset();
+    }
+
+    renderChart('kg');
+  </script>
+
+
+</body></html>

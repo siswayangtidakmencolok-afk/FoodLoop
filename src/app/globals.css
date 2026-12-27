@@ -220,6 +220,117 @@ button, input, select { font: inherit; }
   .app-main { padding-top: 1.5rem; }
 }
 
+/* ── Token desain Stitch Dashboard (reusable untuk redesain halaman berikutnya) ──
+   Sumber: design/stitch/dashboard/{desktop,mobile}.html. Prefiks fl- agar tidak
+   menimpa token oranye lama yang masih dipakai halaman lain. */
+:root {
+  --fl-primary: #5C3A21;
+  --fl-primary-strong: #4A2E19;
+  --fl-primary-container: #F3E5D8;
+  --fl-on-primary-container: #3D2411;
+  --fl-secondary: #9C6B3F;
+  --fl-secondary-container: #EFE2D3;
+  --fl-on-secondary-container: #4A311A;
+  --fl-tertiary: #3E6248;
+  --fl-tertiary-container: #E2EDE5;
+  --fl-on-tertiary-container: #213B28;
+  --fl-warning: #A85D26;
+  --fl-warning-container: #FBEAD8;
+  --fl-on-warning-container: #592D0B;
+  --fl-error: #A84D35;
+  --fl-error-container: #FAE5DE;
+  --fl-on-error-container: #5C2214;
+  --fl-bg: #FBF8F3;
+  --fl-surface: #FFFFFF;
+  --fl-surface-low: #F5EFE6;
+  --fl-container: #EDE4D8;
+  --fl-line: #E2D7CA;
+  --fl-ink: #241B15;
+  --fl-ink-soft: #5E4C3E;
+}
+
+/* Kartu utama dashboard (permukaan putih, garis hangat, bayangan tipis). */
+.dash-card {
+  border: 1px solid var(--fl-line);
+  border-radius: .75rem;
+  background: var(--fl-surface);
+  box-shadow: 0 6px 18px rgba(60, 42, 24, .06);
+}
+
+/* Panel sekunder (banner, wadah chart) memakai permukaan krem rendah. */
+.dash-panel {
+  border: 1px solid var(--fl-line);
+  border-radius: .75rem;
+  background: var(--fl-surface-low);
+}
+
+.dash-eyebrow {
+  color: var(--fl-tertiary);
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+/* Kapsul status/metadata; varian warnanya memetakan makna nyata, bukan dekorasi. */
+.dash-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .375rem;
+  padding: .2rem .625rem;
+  border-radius: 9999px;
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+.dash-chip-neutral { background: var(--fl-container); color: var(--fl-ink-soft); }
+.dash-chip-brand { background: var(--fl-primary-container); color: var(--fl-on-primary-container); }
+.dash-chip-warn { background: var(--fl-warning-container); color: var(--fl-on-warning-container); }
+.dash-chip-alert { background: var(--fl-error-container); color: var(--fl-on-error-container); }
+.dash-chip-good { background: var(--fl-tertiary-container); color: var(--fl-on-tertiary-container); }
+
+/* Tombol dashboard; tinggi sentuh 44px dan fokus mengikuti :focus-visible global. */
+.dash-btn {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  padding: .7rem 1.1rem;
+  border-radius: .5rem;
+  font-size: .9rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background .15s ease, color .15s ease;
+}
+.dash-btn-primary { background: var(--fl-primary); color: #fff; }
+.dash-btn-primary:hover { background: var(--fl-primary-strong); }
+.dash-btn-secondary { border: 1px solid var(--fl-line); background: var(--fl-surface); color: var(--fl-ink); }
+.dash-btn-secondary:hover { background: var(--fl-surface-low); }
+
+/* Tabel "terakhir ditambahkan": rhythm baris rapat, pemisah garis halus. */
+.dash-table { width: 100%; text-align: left; border-collapse: collapse; }
+.dash-table th {
+  padding: .625rem 1rem .625rem 0;
+  border-bottom: 1px solid var(--fl-line);
+  color: var(--fl-ink-soft);
+  font-size: .72rem;
+  font-weight: 650;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.dash-table td { padding: .75rem 1rem .75rem 0; border-bottom: 1px solid var(--fl-line); font-size: .875rem; color: var(--fl-ink); }
+.dash-table tbody tr:last-child td { border-bottom: 0; }
+.dash-table tbody tr:hover { background: var(--fl-surface-low); }
+.dash-table .dash-num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Bar komposisi kategori: proporsional terhadap jumlah item nyata. */
+.dash-bar-track { height: .5rem; overflow: hidden; border-radius: 9999px; background: var(--fl-container); }
+.dash-bar-fill { height: 100%; border-radius: 9999px; background: var(--fl-tertiary); }
+
+.dash-muted { color: var(--fl-ink-soft); }
+.dash-num { font-variant-numeric: tabular-nums; }
+
 /* Food Check: satu kolom bertumpuk di ponsel, pemisahan 5/7 dengan panel input lengket di desktop. */
 .food-check {
   display: grid;

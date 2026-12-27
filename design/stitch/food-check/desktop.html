@@ -1,0 +1,840 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Food Check — FoodLoop</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#6E2517',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFEDE9',
+        'on-primary-container': '#5D180B',
+        'secondary': '#2E6A47',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D8F5E1',
+        'on-secondary-container': '#115131',
+        'tertiary': '#004541',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#D4F5F0',
+        'on-tertiary-container': '#003733',
+        'success': '#2E6A47',
+        'on-success': '#FFFFFF',
+        'success-container': '#D8F5E1',
+        'on-success-container': '#115131',
+        'warning': '#9A5B00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFECD4',
+        'on-warning-container': '#4D2C00',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#690005',
+        'background': '#FAF9F7',
+        'on-background': '#1A1C1B',
+        'surface': '#FAF9F7',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F4F3F1',
+        'surface-container': '#EFEEEC',
+        'surface-container-high': '#E9E8E6',
+        'surface-container-highest': '#E3E2E0',
+        'on-surface': '#1A1C1B',
+        'on-surface-variant': '#55423F',
+        'outline': '#776460',
+        'outline-variant': '#DED9D5',
+        'inverse-surface': '#2F3130',
+        'inverse-on-surface': '#F1F1EF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Hanken Grotesk"', 'sans-serif'],
+        'body': ['"Hanken Grotesk"', 'sans-serif'],
+        'label': ['"Hanken Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Application Bar -->
+    <header class="sticky top-0 z-20 bg-surface-container-lowest border-b border-outline-variant">
+      <div class="max-w-[1200px] mx-auto px-page-margin h-16 flex items-center justify-between gap-gutter-lg">
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-9 h-9 rounded-sm bg-primary text-on-primary flex items-center justify-center" aria-hidden="true">
+            <span class="material-symbols-outlined text-[20px]">eco</span>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">FoodLoop</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-md" data-design-text-token="label-md">Fruits &amp; Vegetables</span>
+          </div>
+        </div>
+
+        <nav aria-label="Primary navigation" class="flex items-center gap-gutter-sm">
+          <a href="#food-check" aria-current="page" class="px-3 py-1.5 rounded-sm bg-surface-container-low text-on-surface border border-outline-variant font-label text-label-lg" data-design-text-token="label-lg">Food Check</a>
+          <a href="#history" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Recent checks</a>
+          <a href="#guide" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change" data-design-text-token="label-lg">Storage guide</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="food-check" class="flex-1 w-full max-w-[1200px] mx-auto px-page-margin py-section flex flex-col gap-gutter-xl">
+
+      <!-- 1. Page Header -->
+      <section aria-labelledby="page-title" class="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-lg pb-gutter-lg border-b border-outline-variant">
+        <div class="flex flex-col gap-gutter-xs max-w-prose">
+          <h1 id="page-title" class="font-headline text-headline-lg text-on-surface text-balance" data-design-text-token="headline-lg">Food Check</h1>
+          <p class="font-body text-body-lg text-on-surface-variant text-pretty" data-design-text-token="body-lg">
+            Understand the visible condition of your fruits and vegetables.
+          </p>
+        </div>
+
+        <!-- Estimate Disclaimer -->
+        <div role="note" data-component-id="alert-info" data-component-type="alert" data-component-variant="info" class="flex items-start gap-gutter-sm px-gutter-lg py-gutter-md rounded bg-tertiary-container text-on-tertiary-container border border-outline-variant max-w-md">
+          <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">info</span>
+          <p class="font-body text-body-sm text-pretty" data-design-text-token="body-sm">
+            Visual analysis is an estimate based on surface appearance, not a food safety test. It cannot detect pathogens or toxins.
+          </p>
+        </div>
+      </section>
+
+      <!-- Workspace Grid (5/7 Asymmetric Split) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+        <!-- Left Column: Image Input & Camera Workspace -->
+        <section aria-label="Image input workspace" class="lg:col-span-5 lg:sticky lg:top-24 flex flex-col gap-gutter-lg">
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="rounded bg-surface-container-lowest border border-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+            <!-- Mode Switcher Tabs -->
+            <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon" class="flex flex-col gap-gutter-lg">
+              <div role="tablist" aria-label="Image input method" class="grid grid-cols-2 p-1 rounded bg-surface-container border border-outline-variant gap-1">
+                <button role="tab" id="tab-upload" aria-selected="true" aria-controls="panel-upload" tabindex="0" type="button" onclick="switchInputMode(&#39;upload&#39;)" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload</span>
+                  <span data-design-text-token="label-lg">Upload image</span>
+                </button>
+                <button role="tab" id="tab-camera" aria-selected="false" aria-controls="panel-camera" tabindex="-1" type="button" onclick="switchInputMode(&#39;camera&#39;)" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
+                  <span data-design-text-token="label-lg">Use camera</span>
+                </button>
+              </div>
+
+              <!-- Upload Panel -->
+              <div role="tabpanel" id="panel-upload" aria-labelledby="tab-upload" class="flex flex-col gap-gutter-lg">
+                <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" onchange="handleFileSelect(event)">
+
+                <!-- Empty Drop Zone -->
+                <div id="drop-zone" onclick="document.getElementById(&#39;file-input&#39;).click()" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)" role="button" tabindex="0" onkeydown="if(event.key===&#39;Enter&#39;||event.key===&#39; &#39;){event.preventDefault();document.getElementById(&#39;file-input&#39;).click();}" class="hidden min-h-[260px] rounded-md border border-dashed border-outline bg-surface-container-low hover:bg-surface-container hover:border-primary p-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-md cursor-pointer transition-colors duration-state-change ease-state-change focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                  <div class="w-12 h-12 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-primary">
+                    <span class="material-symbols-outlined text-[24px]" aria-hidden="true">add_photo_alternate</span>
+                  </div>
+                  <div class="flex flex-col gap-gutter-xs">
+                    <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Drop a produce photo here</p>
+                    <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">or click to browse from your device</p>
+                  </div>
+                  <span class="px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">
+                    JPG, PNG, WEBP · Fruits &amp; vegetables only
+                  </span>
+                </div>
+
+                <!-- Image Preview Container -->
+                <div id="preview-box" class="flex flex-col gap-gutter-md">
+                  <div class="relative rounded-md overflow-hidden border border-outline-variant bg-surface-container aspect-[4/3]">
+                    <img id="preview-img" src="https://lh3.googleusercontent.com/aida/ALJJyrBvhmW93GyyA9jyVCyxHrDbxZOjcLj1GOhX7SGfyAdum47tlTn0FPMHVSIAmINtDSEsf0W-smrNlGpLenVzIMlNBazr7yCPLfm2ZWlt6Us4sQyPKbbe-gOozR1uEaeYrSC7FLmYm0SOgyok-kphaj7wDaSUjAnjlqHgdKznn8Ksw9tQaYWYIAkStOGGbCjoZ6g0MgXFtUz-yuWJOsmLLFd5GH-iOTfAE4qBqe1GQtzUTV8e3rbgcQ4P" alt="Selected produce preview" class="w-full h-full object-cover">
+                    <div class="absolute top-3 right-3 flex items-center gap-gutter-xs">
+                      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" onclick="clearImage()" aria-label="Remove image" class="inline-flex items-center justify-center w-9 h-9 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors duration-state-change ease-state-change">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+                      </button>
+                    </div>
+                    <div class="absolute bottom-3 left-3">
+                      <span id="preview-caption" class="inline-flex items-center px-2.5 py-1 rounded-full bg-inverse-surface text-inverse-on-surface font-label text-label-sm" data-design-text-token="label-sm">
+                        hass_avocado.jpg
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Primary & Secondary Image Actions -->
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" onclick="document.getElementById(&#39;file-input&#39;).click()" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors duration-state-change ease-state-change">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
+                      <span data-design-text-token="label-lg">Replace image</span>
+                    </button>
+
+                    <button id="analyze-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="runAnalysis()" class="flex-1 inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-sm bg-primary text-on-primary font-label text-label-lg hover:opacity-90 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-opacity duration-state-change ease-state-change">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">document_scanner</span>
+                      <span data-design-text-token="label-lg">Analyze food</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Camera Panel -->
+              <div role="tabpanel" id="panel-camera" aria-labelledby="tab-camera" class="hidden flex flex-col gap-gutter-md">
+                <!-- Camera State Switcher for QA -->
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Camera state</span>
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="setCameraState(&#39;live&#39;)" id="cam-state-live" class="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm">Live</button>
+                    <button type="button" onclick="setCameraState(&#39;denied&#39;)" id="cam-state-denied" class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm hover:text-on-surface">Denied</button>
+                    <button type="button" onclick="setCameraState(&#39;unavailable&#39;)" id="cam-state-unavailable" class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm hover:text-on-surface">Unavailable</button>
+                  </div>
+                </div>
+
+                <!-- Camera Live Viewfinder -->
+                <div id="camera-live-view" class="flex flex-col gap-gutter-md">
+                  <div class="relative rounded-md overflow-hidden border border-outline-variant bg-inverse-surface aspect-[4/3] flex items-center justify-center">
+                    <img src="https://lh3.googleusercontent.com/aida/ALJJyrAc8XhvoCBWUS0h2K6MTJ3pxx9e-avi1Axpec5hm4AhftLD0_NX2GOUbjS1uoooyXgj8DWHU6Y6r3kegscGKaBh9cV34bmp55bEge47fq8qIN4MQSkVDDGmMJihb9hPdNzo2LPbL39dnEgOPXQWvcHJjG5_AAcrbY4o94t9Wu3M5fliG_ngRo7Q_-dIaxszrJt64-LhyKokpUWvHdQjNVu3laaZCh7TEL-syp-Xba4Li6KqURtnV_AiKHPpQ9c" alt="Camera viewfinder preview" class="w-full h-full object-cover opacity-90">
+                    <!-- Viewfinder framing guides -->
+                    <div class="absolute inset-6 border border-on-primary/50 rounded pointer-events-none"></div>
+                    <div class="absolute top-3 left-3">
+                      <span id="camera-lens-label" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-inverse-surface text-inverse-on-surface font-label text-label-sm" data-design-text-token="label-sm">
+                        Rear camera · Ready
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <button type="button" onclick="toggleCameraLens()" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors duration-state-change ease-state-change">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">flip_camera_ios</span>
+                      <span data-design-text-token="label-lg">Switch camera</span>
+                    </button>
+
+                    <button type="button" onclick="captureFromCamera()" class="flex-1 inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-sm bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change ease-state-change">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
+                      <span data-design-text-token="label-lg">Capture photo</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Camera Permission Denied State -->
+                <div id="camera-denied-view" class="hidden min-h-[260px] rounded-md border border-outline-variant bg-surface-container-low p-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-md">
+                  <div class="w-12 h-12 rounded-full bg-warning-container text-on-warning-container flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[24px]" aria-hidden="true">videocam_off</span>
+                  </div>
+                  <div class="flex flex-col gap-gutter-xs max-w-xs">
+                    <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Camera permission denied</p>
+                    <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                      Allow camera access in your browser site settings, then reload—or upload a photo from your device instead.
+                    </p>
+                  </div>
+                  <button type="button" onclick="switchInputMode(&#39;upload&#39;)" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload</span>
+                    <span data-design-text-token="label-lg">Upload image instead</span>
+                  </button>
+                </div>
+
+                <!-- Camera Unavailable State -->
+                <div id="camera-unavailable-view" class="hidden min-h-[260px] rounded-md border border-outline-variant bg-surface-container-low p-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-md">
+                  <div class="w-12 h-12 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[24px]" aria-hidden="true">no_photography</span>
+                  </div>
+                  <div class="flex flex-col gap-gutter-xs max-w-xs">
+                    <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Camera unavailable</p>
+                    <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                      No active camera was found on this device or browser session.
+                    </p>
+                  </div>
+                  <button type="button" onclick="switchInputMode(&#39;upload&#39;)" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload</span>
+                    <span data-design-text-token="label-lg">Choose a photo</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sample Presets Strip -->
+            <div class="pt-gutter-md border-t border-outline-variant flex flex-col gap-gutter-sm">
+              <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Try a sample photo</span>
+              <div class="grid grid-cols-4 gap-gutter-sm">
+                <button type="button" onclick="loadSample(&#39;fresh&#39;)" class="group flex flex-col items-center gap-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-sm">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrBvhmW93GyyA9jyVCyxHrDbxZOjcLj1GOhX7SGfyAdum47tlTn0FPMHVSIAmINtDSEsf0W-smrNlGpLenVzIMlNBazr7yCPLfm2ZWlt6Us4sQyPKbbe-gOozR1uEaeYrSC7FLmYm0SOgyok-kphaj7wDaSUjAnjlqHgdKznn8Ksw9tQaYWYIAkStOGGbCjoZ6g0MgXFtUz-yuWJOsmLLFd5GH-iOTfAE4qBqe1GQtzUTV8e3rbgcQ4P" alt="Hass Avocado sample" class="w-full aspect-square object-cover rounded-sm border border-outline-variant group-hover:border-primary transition-colors">
+                  <span class="font-label text-label-sm text-on-surface-variant group-hover:text-on-surface" data-design-text-token="label-sm">Avocado</span>
+                </button>
+                <button type="button" onclick="loadSample(&#39;aging&#39;)" class="group flex flex-col items-center gap-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-sm">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAc8XhvoCBWUS0h2K6MTJ3pxx9e-avi1Axpec5hm4AhftLD0_NX2GOUbjS1uoooyXgj8DWHU6Y6r3kegscGKaBh9cV34bmp55bEge47fq8qIN4MQSkVDDGmMJihb9hPdNzo2LPbL39dnEgOPXQWvcHJjG5_AAcrbY4o94t9Wu3M5fliG_ngRo7Q_-dIaxszrJt64-LhyKokpUWvHdQjNVu3laaZCh7TEL-syp-Xba4Li6KqURtnV_AiKHPpQ9c" alt="Strawberries sample" class="w-full aspect-square object-cover rounded-sm border border-outline-variant group-hover:border-primary transition-colors">
+                  <span class="font-label text-label-sm text-on-surface-variant group-hover:text-on-surface" data-design-text-token="label-sm">Berries</span>
+                </button>
+                <button type="button" onclick="loadSample(&#39;uncertain&#39;)" class="group flex flex-col items-center gap-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-sm">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrA6ICkVgNkPyk6FSLHGanq5_2HsVFJ5Bx3Ke69DSk8lDzqXi-SJdQnimVnEL8ggKcACDwRv6zqqBQIhBtGjHbR-tKqaXVf6pUie3Gr-oYEVIwrPqNPcJcSEdGWK6qloOYVgXv-c-zJDU4vfLxSE5rHs8MsSja8jsTRbp3UxXhzoFaecX9V7Rx5lOYwQcbVsBNXyZl312XN4FU9FJEXsWYxWzjP4Te_u1ixJlEeGBmJCIBQxWfPIVgq41WDl" alt="Blurry photo sample" class="w-full aspect-square object-cover rounded-sm border border-outline-variant group-hover:border-primary transition-colors">
+                  <span class="font-label text-label-sm text-on-surface-variant group-hover:text-on-surface" data-design-text-token="label-sm">Dim photo</span>
+                </button>
+                <button type="button" onclick="loadSample(&#39;unsupported&#39;)" class="group flex flex-col items-center gap-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-sm">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrA2ChNmAfUwBNVXGZ6oVqtm7GQSbBzFifxDnf6rL6ueEMIC-968_Ggui499-zglUYN2dznPvRCeSpn5e7GY8o26bmSV36bKZzBu2FNaCRgyy97o5ySWerY9Ofm-b2vs-wtCpJ9J_CtLzi-WzPhFS5E4yVoNAO5V0UIAsIC-h4tSbTlMQGzN_bgOK3IcJ-qAOU7gONHiLRzcOE0wdAFYwpGpZX5OJFjlmwv-ywVV08aynXvBXyWOsRU" alt="Raw salmon sample" class="w-full aspect-square object-cover rounded-sm border border-outline-variant group-hover:border-primary transition-colors">
+                  <span class="font-label text-label-sm text-on-surface-variant group-hover:text-on-surface" data-design-text-token="label-sm">Fish (test)</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Right Column: Analysis States & Result Presentation -->
+        <section aria-label="Analysis results" class="lg:col-span-7 flex flex-col gap-gutter-lg">
+
+          <!-- Interactive State Inspector Bar -->
+          <div class="rounded bg-surface-container-low border border-outline-variant px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm">
+            <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Preview state</span>
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Analysis state previewer">
+              <button type="button" onclick="setAnalysisState(&#39;empty&#39;)" data-state-btn="empty" class="px-2.5 py-1 rounded-full font-label text-label-sm bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:text-on-surface">Empty</button>
+              <button type="button" onclick="setAnalysisState(&#39;selected&#39;)" data-state-btn="selected" class="px-2.5 py-1 rounded-full font-label text-label-sm bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:text-on-surface">Selected</button>
+              <button type="button" onclick="setAnalysisState(&#39;analyzing&#39;)" data-state-btn="analyzing" class="px-2.5 py-1 rounded-full font-label text-label-sm bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:text-on-surface">Analyzing</button>
+              <button type="button" onclick="setAnalysisState(&#39;fresh&#39;)" data-state-btn="fresh" class="px-2.5 py-1 rounded-full font-label text-label-sm bg-primary text-on-primary">Success (Fresh)</button>
+              <button type="button" onclick="setAnalysisState(&#39;aging&#39;)" data-state-btn="aging" class="px-2.5 py-1 rounded-full font-label text-label-sm bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:text-on-surface">Success (Aging)</button>
+              <button type="button" onclick="setAnalysisState(&#39;uncertain&#39;)" data-state-btn="uncertain" class="px-2.5 py-1 rounded-full font-label text-label-sm bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:text-on-surface">Uncertain</button>
+              <button type="button" onclick="setAnalysisState(&#39;unsupported&#39;)" data-state-btn="unsupported" class="px-2.5 py-1 rounded-full font-label text-label-sm bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:text-on-surface">Unsupported</button>
+              <button type="button" onclick="setAnalysisState(&#39;error&#39;)" data-state-btn="error" class="px-2.5 py-1 rounded-full font-label text-label-sm bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:text-on-surface">Error</button>
+            </div>
+          </div>
+
+          <!-- A. Empty State -->
+          <article id="state-empty" class="hidden rounded bg-surface-container-lowest border border-outline-variant p-gutter-xl flex flex-col items-center text-center gap-gutter-lg py-16">
+            <div class="w-14 h-14 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant">
+              <span class="material-symbols-outlined text-[28px]" aria-hidden="true">nutrition</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs max-w-md">
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Waiting for an image</h2>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+                Upload a photo or use your camera to inspect a fruit or vegetable. For clearest results, photograph one item in natural light.
+              </p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md w-full max-w-lg pt-gutter-md border-t border-outline-variant text-left">
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">01 · Supported</span>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Whole or cut fruits and vegetables.</p>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">02 · Lighting</span>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Even daylight without heavy shadows.</p>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">03 · Scope</span>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Surface condition estimate only.</p>
+              </div>
+            </div>
+          </article>
+
+          <!-- B. Image Selected State -->
+          <article id="state-selected" class="hidden rounded bg-surface-container-lowest border border-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+            <div class="flex items-start justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Ready to analyze</h2>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+                  Your image is loaded. Run Food Check to inspect visible surface cues.
+                </p>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant font-label text-label-md" data-design-text-token="label-md">Pending</span>
+            </div>
+            <div class="rounded bg-surface-container-low border border-outline-variant p-gutter-lg flex items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md">
+                <span class="material-symbols-outlined text-[22px] text-primary" aria-hidden="true">center_focus_strong</span>
+                <p class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Click <strong>Analyze food</strong> on the left to start visual inspection.</p>
+              </div>
+              <button type="button" onclick="runAnalysis()" class="px-gutter-lg py-2 rounded-sm bg-primary text-on-primary font-label text-label-lg hover:opacity-90 shrink-0" data-design-text-token="label-lg">Analyze food</button>
+            </div>
+          </article>
+
+          <!-- C. Analyzing State -->
+          <article id="state-analyzing" class="hidden rounded bg-surface-container-lowest border border-outline-variant p-gutter-xl flex flex-col gap-gutter-lg py-12" role="status" aria-live="polite">
+            <div class="flex items-center gap-gutter-md">
+              <div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px] animate-spin" aria-hidden="true">progress_activity</span>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Inspecting visible condition...</h2>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Checking category match, surface texture, and color cues.</p>
+              </div>
+            </div>
+            <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+              <div class="h-full w-2/3 rounded-full bg-primary transition-all duration-surface-enter"></div>
+            </div>
+          </article>
+
+          <!-- D. Successful Analysis State (Dynamic between Fresh Avocado & Aging Strawberries) -->
+          <article id="state-success" class="rounded bg-surface-container-lowest border border-outline-variant p-gutter-xl flex flex-col gap-gutter-xl">
+            <!-- Result Header: Food Identification + Visible Condition -->
+            <header class="flex flex-wrap items-start justify-between gap-gutter-md pb-gutter-lg border-b border-outline-variant">
+              <div class="flex flex-col gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span id="res-category-badge" data-component-id="badge-status" data-component-type="badge" data-component-variant="status" class="inline-flex items-center px-3 py-0.5 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant font-label text-label-md" data-design-text-token="label-md">Fruit</span>
+                  <span class="font-label text-label-sm text-outline" data-design-text-token="label-sm">Visual estimate</span>
+                </div>
+                <h2 id="res-food-name" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Hass Avocado</h2>
+              </div>
+
+              <!-- Condition Indicator -->
+              <div id="res-condition-badge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-success-container text-on-success-container">
+                <span id="res-condition-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                <span id="res-condition-label" class="font-label text-label-lg" data-design-text-token="label-lg">Looks fresh</span>
+              </div>
+            </header>
+
+            <!-- Model Score Indicator (Presented carefully without implying calibrated probability) -->
+            <div class="rounded bg-surface-container-low border border-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-md">
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Model score</span>
+                <span id="res-score-pill" data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label text-label-sm tabular-nums" data-design-text-token="label-sm">0.86 · Strong visual match</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden" aria-hidden="true">
+                <div id="res-score-bar" class="h-full rounded-full bg-secondary" style="width: 86%"></div>
+              </div>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                Reflects how closely the photo matches reference visual patterns in our produce model—not a calibrated probability or safety guarantee.
+              </p>
+            </div>
+
+            <!-- What the System Observed -->
+            <section class="flex flex-col gap-gutter-md" aria-labelledby="obs-heading">
+              <h3 id="obs-heading" class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">What the system observed</h3>
+              <ul id="res-observations" class="flex flex-col gap-gutter-sm">
+                <li class="flex items-start gap-gutter-sm font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                  <span class="material-symbols-outlined text-[18px] text-secondary shrink-0 mt-0.5" aria-hidden="true">visibility</span>
+                  <span>Dark, pebbled skin appears even without sunken bruises or splits.</span>
+                </li>
+                <li class="flex items-start gap-gutter-sm font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                  <span class="material-symbols-outlined text-[18px] text-secondary shrink-0 mt-0.5" aria-hidden="true">visibility</span>
+                  <span>Exposed flesh shows uniform pale-green to yellow tone with no gray streaks.</span>
+                </li>
+                <li class="flex items-start gap-gutter-sm font-body text-body-md text-on-surface" data-design-text-token="body-md">
+                  <span class="material-symbols-outlined text-[18px] text-secondary shrink-0 mt-0.5" aria-hidden="true">visibility</span>
+                  <span>No visible surface mold around the stem or pit cavity.</span>
+                </li>
+              </ul>
+            </section>
+
+            <!-- Suggested Next Action -->
+            <section class="rounded bg-surface-container-low border border-outline-variant p-gutter-lg flex flex-col gap-gutter-xs" aria-labelledby="next-heading">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">lightbulb</span>
+                <h3 id="next-heading" class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Suggested next action</h3>
+              </div>
+              <p id="res-next-action" class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+                Ready to use today. If saving the second half, keep the pit in, brush lightly with lemon or lime juice, and store airtight in the refrigerator for 1–2 days.
+              </p>
+            </section>
+
+            <!-- 6. Optional AI Explanation Accordion: "Understand this result" -->
+            <details data-component-id="accordion-single" data-component-type="accordion" data-component-variant="single" class="group rounded bg-surface-container-low border border-outline-variant overflow-hidden">
+              <summary class="flex items-center justify-between gap-gutter-md px-gutter-lg py-gutter-md cursor-pointer list-none hover:bg-surface-container transition-colors duration-state-change ease-state-change focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-[20px] text-tertiary" aria-hidden="true">auto_awesome</span>
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Understand this result</span>
+                    <span class="px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-sm" data-design-text-token="label-sm">FoodLoop AI</span>
+                  </div>
+                </div>
+                <span class="material-symbols-outlined text-[20px] text-on-surface-variant transition-transform duration-surface-enter group-open:rotate-180" aria-hidden="true">expand_more</span>
+              </summary>
+
+              <div class="px-gutter-lg pb-gutter-lg pt-gutter-md border-t border-outline-variant bg-surface-container-lowest flex flex-col gap-gutter-lg">
+                <p class="font-body text-body-sm text-tertiary" data-design-text-token="body-sm">
+                  FoodLoop AI explains the vision model&#39;s visual evidence—it does not replace or override the model prediction.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h4 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Visual observation context</h4>
+                    <p id="ai-visual-context" class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+                      Hass avocados darken from green to deep purplish-black as they ripen. Even color without indented soft patches usually aligns with firm-ripe texture.
+                    </p>
+                  </div>
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h4 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Storage guidance</h4>
+                    <p id="ai-storage" class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+                      Keep whole ripe avocados in the refrigerator crisper drawer to hold their condition for 2–3 days. Unripe avocados soften best at room temperature.
+                    </p>
+                  </div>
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h4 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Practical recommendations</h4>
+                    <p id="ai-practical" class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+                      Check firmness gently near the stem end before slicing, and discard any portions with sour odor or stringy brown fibers.
+                    </p>
+                  </div>
+                  <div class="flex flex-col gap-gutter-xs">
+                    <h4 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Limitations &amp; uncertainty</h4>
+                    <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+                      A photograph shows surface appearance only. It cannot verify internal texture, chemical residue, bacteria, or invisible spoilage.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </article>
+
+          <!-- E. Uncertain Result State -->
+          <article id="state-uncertain" class="hidden rounded bg-surface-container-lowest border border-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+            <div role="alert" data-component-id="alert-warning" data-component-type="alert" data-component-variant="warning" class="flex items-start gap-gutter-md p-gutter-lg rounded bg-warning-container text-on-warning-container">
+              <span class="material-symbols-outlined text-[22px] shrink-0 mt-0.5" aria-hidden="true">warning</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">Uncertain visual result</h2>
+                <p class="font-body text-body-md text-pretty" data-design-text-token="body-md">
+                  We couldn&#39;t confidently identify the produce or assess its visible condition from this photo.
+                </p>
+              </div>
+            </div>
+            <ul class="flex flex-col gap-gutter-sm font-body text-body-md text-on-surface-variant">
+              <li class="flex items-center gap-gutter-sm" data-design-text-token="body-md">
+                <span class="material-symbols-outlined text-[18px] text-warning" aria-hidden="true">wb_sunny</span>
+                <span>Move to brighter, even lighting and avoid harsh shadows.</span>
+              </li>
+              <li class="flex items-center gap-gutter-sm" data-design-text-token="body-md">
+                <span class="material-symbols-outlined text-[18px] text-warning" aria-hidden="true">center_focus_weak</span>
+                <span>Hold the camera steady so the produce surface is in sharp focus.</span>
+              </li>
+            </ul>
+            <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-md border-t border-outline-variant">
+              <button type="button" onclick="switchInputMode(&#39;camera&#39;)" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-2.5 rounded-sm bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
+                <span data-design-text-token="label-lg">Retake photo</span>
+              </button>
+              <button type="button" onclick="document.getElementById(&#39;file-input&#39;).click()" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-2.5 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload</span>
+                <span data-design-text-token="label-lg">Upload another image</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- F. Unsupported Image State -->
+          <article id="state-unsupported" class="hidden rounded bg-surface-container-lowest border border-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+            <div role="alert" data-component-id="alert-error" data-component-type="alert" data-component-variant="error" class="flex items-start gap-gutter-md p-gutter-lg rounded bg-error-container text-on-error-container">
+              <span class="material-symbols-outlined text-[22px] shrink-0 mt-0.5" aria-hidden="true">block</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">Outside supported categories</h2>
+                <p class="font-body text-body-md text-pretty" data-design-text-token="body-md">
+                  This image appears to show fish or another non-produce item. FoodLoop Food Check currently supports fruits and vegetables only.
+                </p>
+              </div>
+            </div>
+            <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+              Meat, chicken, and fish recognition are not supported yet. Please upload a photo of a fruit or vegetable to continue.
+            </p>
+            <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-md border-t border-outline-variant">
+              <button type="button" onclick="loadSample(&#39;fresh&#39;)" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-2.5 rounded-sm bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">eco</span>
+                <span data-design-text-token="label-lg">Try a fruit or vegetable</span>
+              </button>
+              <button type="button" onclick="clearImage()" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-2.5 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low">
+                <span data-design-text-token="label-lg">Clear image</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- G. Error State -->
+          <article id="state-error" class="hidden rounded bg-surface-container-lowest border border-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+            <div role="alert" data-component-id="alert-error" data-component-type="alert" data-component-variant="error" class="flex items-start gap-gutter-md p-gutter-lg rounded bg-error-container text-on-error-container">
+              <span class="material-symbols-outlined text-[22px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-headline text-headline-sm" data-design-text-token="headline-sm">Analysis could not be completed</h2>
+                <p class="font-body text-body-md text-pretty" data-design-text-token="body-md">
+                  We hit a temporary issue while processing your image. Your selected photo is still ready to retry.
+                </p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-md border-t border-outline-variant">
+              <button type="button" onclick="runAnalysis()" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-2.5 rounded-sm bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+                <span data-design-text-token="label-lg">Try again</span>
+              </button>
+              <button type="button" onclick="document.getElementById(&#39;file-input&#39;).click()" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-2.5 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low">
+                <span data-design-text-token="label-lg">Choose another image</span>
+              </button>
+            </div>
+          </article>
+
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script data-stitch-original-script="faeadc19165c474b===../../images/sample_avocado.jpg|||474cdb461d51a3c4===../../images/sample_strawberries.jpg|||ae3697f5912b304a===../../images/sample_uncertain.jpg|||320f4f47cf711e41===../../images/sample_salmon.jpg">
+    const SAMPLES = {
+      fresh: {
+        img: 'https://lh3.googleusercontent.com/aida/ALJJyrBvhmW93GyyA9jyVCyxHrDbxZOjcLj1GOhX7SGfyAdum47tlTn0FPMHVSIAmINtDSEsf0W-smrNlGpLenVzIMlNBazr7yCPLfm2ZWlt6Us4sQyPKbbe-gOozR1uEaeYrSC7FLmYm0SOgyok-kphaj7wDaSUjAnjlqHgdKznn8Ksw9tQaYWYIAkStOGGbCjoZ6g0MgXFtUz-yuWJOsmLLFd5GH-iOTfAE4qBqe1GQtzUTV8e3rbgcQ4P',
+        caption: 'hass_avocado.jpg',
+        foodName: 'Hass Avocado',
+        category: 'Fruit',
+        condition: 'Looks fresh',
+        conditionType: 'success',
+        score: '0.86 · Strong visual match',
+        scorePct: '86%',
+        observations: [
+          'Dark, pebbled skin appears even without sunken bruises or splits.',
+          'Exposed flesh shows uniform pale-green to yellow tone with no gray streaks.',
+          'No visible surface mold around the stem or pit cavity.'
+        ],
+        nextAction: 'Ready to use today. If saving the second half, keep the pit in, brush lightly with lemon or lime juice, and store airtight in the refrigerator for 1–2 days.',
+        aiContext: 'Hass avocados darken from green to deep purplish-black as they ripen. Even color without indented soft patches usually aligns with firm-ripe texture.',
+        aiStorage: 'Keep whole ripe avocados in the refrigerator crisper drawer to hold their condition for 2–3 days. Unripe avocados soften best at room temperature.',
+        aiPractical: 'Check firmness gently near the stem end before slicing, and discard any portions with sour odor or stringy brown fibers.'
+      },
+      aging: {
+        img: 'https://lh3.googleusercontent.com/aida/ALJJyrAc8XhvoCBWUS0h2K6MTJ3pxx9e-avi1Axpec5hm4AhftLD0_NX2GOUbjS1uoooyXgj8DWHU6Y6r3kegscGKaBh9cV34bmp55bEge47fq8qIN4MQSkVDDGmMJihb9hPdNzo2LPbL39dnEgOPXQWvcHJjG5_AAcrbY4o94t9Wu3M5fliG_ngRo7Q_-dIaxszrJt64-LhyKokpUWvHdQjNVu3laaZCh7TEL-syp-Xba4Li6KqURtnV_AiKHPpQ9c',
+        caption: 'strawberries_bowl.jpg',
+        foodName: 'Strawberries',
+        category: 'Fruit',
+        condition: 'Aging signs · Use soon',
+        conditionType: 'warning',
+        score: '0.79 · Moderate visual match',
+        scorePct: '79%',
+        observations: [
+          'Most berries show bright red skin, while two berries near the top show darker, softened patches.',
+          'Slight moisture sheen and minor bruising visible on softer berries.',
+          'Calyx leaves remain mostly green with minor curling at the tips.'
+        ],
+        nextAction: 'Sort out the two softened berries now. Rinse only the berries you plan to eat today, and store the remaining dry berries in a single paper-towel-lined container.',
+        aiContext: 'Strawberries are delicate and bruise easily once moisture collects. Localized darkening without fuzzy mold typically indicates mechanical bruising or early over-ripening.',
+        aiStorage: 'Keep unwashed berries dry in a ventilated container in the refrigerator and use within 1–2 days.',
+        aiPractical: 'Discard any berry showing fuzzy white or gray mold, and trim bruised spots if the rest of the berry is firm and smells sweet.'
+      },
+      uncertain: {
+        img: 'https://lh3.googleusercontent.com/aida/ALJJyrA6ICkVgNkPyk6FSLHGanq5_2HsVFJ5Bx3Ke69DSk8lDzqXi-SJdQnimVnEL8ggKcACDwRv6zqqBQIhBtGjHbR-tKqaXVf6pUie3Gr-oYEVIwrPqNPcJcSEdGWK6qloOYVgXv-c-zJDU4vfLxSE5rHs8MsSja8jsTRbp3UxXhzoFaecX9V7Rx5lOYwQcbVsBNXyZl312XN4FU9FJEXsWYxWzjP4Te_u1ixJlEeGBmJCIBQxWfPIVgq41WDl',
+        caption: 'dim_counter_photo.jpg'
+      },
+      unsupported: {
+        img: 'https://lh3.googleusercontent.com/aida/ALJJyrA2ChNmAfUwBNVXGZ6oVqtm7GQSbBzFifxDnf6rL6ueEMIC-968_Ggui499-zglUYN2dznPvRCeSpn5e7GY8o26bmSV36bKZzBu2FNaCRgyy97o5ySWerY9Ofm-b2vs-wtCpJ9J_CtLzi-WzPhFS5E4yVoNAO5V0UIAsIC-h4tSbTlMQGzN_bgOK3IcJ-qAOU7gONHiLRzcOE0wdAFYwpGpZX5OJFjlmwv-ywVV08aynXvBXyWOsRU',
+        caption: 'raw_salmon_fillet.jpg'
+      }
+    };
+
+    let currentSampleKey = 'fresh';
+
+    function switchInputMode(mode) {
+      const tabUpload = document.getElementById('tab-upload');
+      const tabCamera = document.getElementById('tab-camera');
+      const panelUpload = document.getElementById('panel-upload');
+      const panelCamera = document.getElementById('panel-camera');
+
+      if (mode === 'upload') {
+        tabUpload.setAttribute('aria-selected', 'true');
+        tabUpload.className = 'inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change';
+        tabCamera.setAttribute('aria-selected', 'false');
+        tabCamera.className = 'inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change';
+        panelUpload.classList.remove('hidden');
+        panelCamera.classList.add('hidden');
+      } else {
+        tabCamera.setAttribute('aria-selected', 'true');
+        tabCamera.className = 'inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change';
+        tabUpload.setAttribute('aria-selected', 'false');
+        tabUpload.className = 'inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded-sm text-on-surface-variant hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change';
+        panelCamera.classList.remove('hidden');
+        panelUpload.classList.add('hidden');
+      }
+    }
+
+    function setCameraState(state) {
+      ['live', 'denied', 'unavailable'].forEach((s) => {
+        document.getElementById('camera-' + s + '-view').classList.toggle('hidden', s !== state);
+        const btn = document.getElementById('cam-state-' + s);
+        if (s === state) {
+          btn.className = 'px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm hover:text-on-surface';
+        }
+      });
+    }
+
+    let isRearCamera = true;
+    function toggleCameraLens() {
+      isRearCamera = !isRearCamera;
+      document.getElementById('camera-lens-label').textContent = isRearCamera ? 'Rear camera · Ready' : 'Front camera · Ready';
+    }
+
+    function captureFromCamera() {
+      switchInputMode('upload');
+      loadSample('aging');
+      setAnalysisState('selected');
+    }
+
+    function clearImage() {
+      document.getElementById('drop-zone').classList.remove('hidden');
+      document.getElementById('preview-box').classList.add('hidden');
+      setAnalysisState('empty');
+    }
+
+    function showPreview(src, caption) {
+      document.getElementById('preview-img').src = src;
+      document.getElementById('preview-caption').textContent = caption;
+      document.getElementById('drop-zone').classList.add('hidden');
+      document.getElementById('preview-box').classList.remove('hidden');
+    }
+
+    function loadSample(key) {
+      currentSampleKey = key;
+      const sample = SAMPLES[key];
+      switchInputMode('upload');
+      showPreview(sample.img, sample.caption);
+      setAnalysisState(key);
+    }
+
+    function handleFileSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        currentSampleKey = 'fresh';
+        showPreview(e.target.result, file.name);
+        setAnalysisState('selected');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      document.getElementById('drop-zone').classList.add('border-primary', 'bg-surface-container');
+    }
+
+    function handleDragLeave(e) {
+      e.preventDefault();
+      document.getElementById('drop-zone').classList.remove('border-primary', 'bg-surface-container');
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      document.getElementById('drop-zone').classList.remove('border-primary', 'bg-surface-container');
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+          currentSampleKey = 'fresh';
+          showPreview(ev.target.result, file.name);
+          setAnalysisState('selected');
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function runAnalysis() {
+      setAnalysisState('analyzing');
+      setTimeout(() => {
+        setAnalysisState(currentSampleKey === 'aging' || currentSampleKey === 'uncertain' || currentSampleKey === 'unsupported' ? currentSampleKey : 'fresh');
+      }, 900);
+    }
+
+    function setAnalysisState(state) {
+      const panels = ['empty', 'selected', 'analyzing', 'success', 'uncertain', 'unsupported', 'error'];
+      const targetPanel = (state === 'fresh' || state === 'aging') ? 'success' : state;
+
+      panels.forEach((p) => {
+        document.getElementById('state-' + p).classList.toggle('hidden', p !== targetPanel);
+      });
+
+      if (state === 'empty') {
+        document.getElementById('drop-zone').classList.remove('hidden');
+        document.getElementById('preview-box').classList.add('hidden');
+      } else {
+        document.getElementById('drop-zone').classList.add('hidden');
+        document.getElementById('preview-box').classList.remove('hidden');
+      }
+
+      if (state === 'fresh' || state === 'aging') {
+        const data = SAMPLES[state];
+        showPreview(data.img, data.caption);
+        document.getElementById('res-food-name').textContent = data.foodName;
+        document.getElementById('res-category-badge').textContent = data.category;
+        document.getElementById('res-condition-label').textContent = data.condition;
+        document.getElementById('res-score-pill').textContent = data.score;
+        document.getElementById('res-score-bar').style.width = data.scorePct;
+        document.getElementById('res-next-action').textContent = data.nextAction;
+        document.getElementById('ai-visual-context').textContent = data.aiContext;
+        document.getElementById('ai-storage').textContent = data.aiStorage;
+        document.getElementById('ai-practical').textContent = data.aiPractical;
+
+        const badge = document.getElementById('res-condition-badge');
+        const icon = document.getElementById('res-condition-icon');
+        const bar = document.getElementById('res-score-bar');
+        if (data.conditionType === 'warning') {
+          badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-warning-container text-on-warning-container';
+          icon.textContent = 'schedule';
+          bar.className = 'h-full rounded-full bg-warning';
+        } else {
+          badge.className = 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-success-container text-on-success-container';
+          icon.textContent = 'check_circle';
+          bar.className = 'h-full rounded-full bg-secondary';
+        }
+
+        const obsList = document.getElementById('res-observations');
+        obsList.innerHTML = data.observations.map((text) =>
+          '<li class="flex items-start gap-gutter-sm font-body text-body-md text-on-surface" data-design-text-token="body-md">' +
+          '<span class="material-symbols-outlined text-[18px] text-secondary shrink-0 mt-0.5" aria-hidden="true">visibility</span>' +
+          '<span>' + text + '</span></li>'
+        ).join('');
+      } else if (state === 'uncertain' || state === 'unsupported') {
+        showPreview(SAMPLES[state].img, SAMPLES[state].caption);
+      }
+
+      document.querySelectorAll('[data-state-btn]').forEach((btn) => {
+        const isActive = btn.getAttribute('data-state-btn') === state;
+        btn.className = isActive
+          ? 'px-2.5 py-1 rounded-full font-label text-label-sm bg-primary text-on-primary'
+          : 'px-2.5 py-1 rounded-full font-label text-label-sm bg-surface-container-lowest text-on-surface-variant border border-outline-variant hover:text-on-surface';
+      });
+    }
+  </script>
+
+
+</body></html>

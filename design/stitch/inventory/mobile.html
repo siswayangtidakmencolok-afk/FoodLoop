@@ -1,0 +1,405 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Food Inventory (Mobile) — FoodLoop</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5C3A21',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F3E5D8',
+        'on-primary-container': '#3D2411',
+        'secondary': '#9C6B3F',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EFE2D3',
+        'on-secondary-container': '#4A311A',
+        'tertiary': '#3E6248',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#E2EDE5',
+        'on-tertiary-container': '#213B28',
+        'success': '#3E6248',
+        'on-success': '#FFFFFF',
+        'success-container': '#E2EDE5',
+        'on-success-container': '#213B28',
+        'warning': '#A85D26',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FBEAD8',
+        'on-warning-container': '#592D0B',
+        'error': '#A84D35',
+        'on-error': '#FFFFFF',
+        'error-container': '#FAE5DE',
+        'on-error-container': '#5C2214',
+        'background': '#FBF8F3',
+        'on-background': '#241B15',
+        'surface': '#FBF8F3',
+        'surface-dim': '#E4D8C8',
+        'surface-bright': '#FFFFFF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F5EFE6',
+        'surface-container': '#EDE4D8',
+        'surface-container-high': '#E4D8C8',
+        'surface-container-highest': '#DDD0BF',
+        'on-surface': '#241B15',
+        'on-surface-variant': '#5E4C3E',
+        'outline': '#8A7666',
+        'outline-variant': '#E2D7CA',
+        'inverse-surface': '#2C221B',
+        'inverse-on-surface': '#F5EFE6',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Hanken Grotesk"', 'sans-serif'],
+        'body': ['"Hanken Grotesk"', 'sans-serif'],
+        'label': ['"Hanken Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Shared Compact Horizontal Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant px-gutter-lg h-14 flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm">
+        <a href="../../dashboard/mobile.html" class="w-8 h-8 rounded-sm bg-primary text-on-primary flex items-center justify-center shrink-0" aria-label="FoodLoop Home">
+          <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21c-4.5-3.2-7-6.8-7-10.5C5 6.8 8 4 12 4s7 2.8 7 6.5c0 3.7-2.5 7.3-7 10.5Z"></path>
+            <path d="M12 10v7"></path>
+            <path d="M12 13l3-2"></path>
+          </svg>
+        </a>
+        <div class="flex items-center gap-gutter-xs">
+          <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">FoodLoop</span>
+          <span class="px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">Inventory</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-xs">
+        <span class="w-7 h-7 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-label text-label-sm" data-design-text-token="label-sm">ML</span>
+        <button type="button" onclick="toggleMobileMenu()" aria-label="Open navigation menu" aria-expanded="false" id="m-menu-btn" class="w-9 h-9 rounded-sm border border-outline-variant bg-surface-container-lowest text-on-surface flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Compact Top-Anchored Mobile Navigation Menu -->
+    <div id="m-drawer" class="hidden fixed inset-x-0 top-14 z-20 bg-surface-container-lowest border-b border-outline-variant shadow-sm p-gutter-lg">
+      <nav aria-label="Mobile global navigation" class="flex flex-col gap-1">
+        <a href="../../dashboard/mobile.html" class="flex items-center gap-gutter-md px-gutter-md py-2 rounded-sm text-on-surface hover:bg-surface-container-low font-label text-label-lg">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">dashboard</span>
+          <span data-design-text-token="label-lg">Dashboard</span>
+        </a>
+        <a href="../food-check-mobile/FoodCheckMobile.html" class="flex items-center gap-gutter-md px-gutter-md py-2 rounded-sm text-on-surface hover:bg-surface-container-low font-label text-label-lg">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">document_scanner</span>
+          <span data-design-text-token="label-lg">Food Check</span>
+        </a>
+        <a href="#inventory" aria-current="page" class="flex items-center gap-gutter-md px-gutter-md py-2 rounded-sm bg-primary-container text-on-primary-container font-label text-label-lg">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">inventory_2</span>
+          <span data-design-text-token="label-lg">Inventory</span>
+        </a>
+        <a href="#insights" class="flex items-center gap-gutter-md px-gutter-md py-2 rounded-sm text-on-surface hover:bg-surface-container-low font-label text-label-lg">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">monitoring</span>
+          <span data-design-text-token="label-lg">Insights</span>
+        </a>
+        <a href="#reports" class="flex items-center gap-gutter-md px-gutter-md py-2 rounded-sm text-on-surface hover:bg-surface-container-low font-label text-label-lg">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">summarize</span>
+          <span data-design-text-token="label-lg">Reports</span>
+        </a>
+        <a href="#settings" class="flex items-center gap-gutter-md px-gutter-md py-2 rounded-sm text-on-surface hover:bg-surface-container-low font-label text-label-lg">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">settings</span>
+          <span data-design-text-token="label-lg">Settings &amp; profile (Maya Lin)</span>
+        </a>
+      </nav>
+    </div>
+
+    <!-- Main Mobile Content -->
+    <main id="inventory" class="flex-1 px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
+
+      <!-- Page Introduction -->
+      <section aria-labelledby="m-inv-title" class="flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 id="m-inv-title" class="font-headline text-headline-lg-mobile text-on-surface" data-design-text-token="headline-lg-mobile">Food Inventory</h1>
+          <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+            Manage your stored food, track availability, and reduce unnecessary waste.
+          </p>
+        </div>
+
+        <button type="button" onclick="toggleMobileForm(true)" class="w-full inline-flex items-center justify-center gap-gutter-xs py-2.5 px-gutter-lg rounded-sm bg-primary text-on-primary font-label text-label-lg">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Add Food</span>
+        </button>
+      </section>
+
+      <!-- Compact 2x2 Summary Strip -->
+      <section aria-label="Inventory summary" class="grid grid-cols-2 gap-gutter-sm">
+        <div class="rounded bg-surface-container-lowest border border-outline-variant p-gutter-md flex items-center justify-between">
+          <div class="flex flex-col">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Stored</span>
+            <span id="m-stat-total" class="font-headline text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">6</span>
+          </div>
+          <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">inventory_2</span>
+        </div>
+        <div class="rounded bg-surface-container-lowest border border-outline-variant p-gutter-md flex items-center justify-between">
+          <div class="flex flex-col">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Expiring</span>
+            <span id="m-stat-exp" class="font-headline text-headline-md text-warning tabular-nums" data-design-text-token="headline-md">2</span>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">48h</span>
+        </div>
+        <div class="rounded bg-surface-container-low border border-outline-variant p-gutter-md flex items-center justify-between">
+          <div class="flex flex-col">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Attention</span>
+            <span id="m-stat-att" class="font-headline text-headline-md text-primary tabular-nums" data-design-text-token="headline-md">2</span>
+          </div>
+          <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">visibility</span>
+        </div>
+        <div class="rounded bg-surface-container-lowest border border-outline-variant p-gutter-md flex items-center justify-between">
+          <div class="flex flex-col">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Categories</span>
+            <span class="font-headline text-headline-md text-tertiary tabular-nums" data-design-text-token="headline-md">4</span>
+          </div>
+          <span class="material-symbols-outlined text-[20px] text-tertiary" aria-hidden="true">category</span>
+        </div>
+      </section>
+
+      <!-- Collapsible Mobile Add / Edit Form -->
+      <section id="m-form-card" class="hidden rounded bg-surface-container-lowest border border-outline-variant shadow-sm p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 id="m-form-title" class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Add food</h2>
+          <button type="button" onclick="toggleMobileForm(false)" aria-label="Close form" class="w-8 h-8 rounded-sm border border-outline-variant flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+        <form onsubmit="saveMobileFood(event)" class="flex flex-col gap-gutter-md">
+          <input id="m-f-name" type="text" required placeholder="Food name (e.g. Tomatoes)" class="rounded-sm border-outline-variant bg-surface-container-lowest font-body text-body-md text-on-surface">
+          <select id="m-f-cat" class="rounded-sm border-outline-variant bg-surface-container-lowest font-body text-body-md text-on-surface">
+            <option value="Produce">Produce</option>
+            <option value="Grains &amp; Pantry">Grains &amp; Pantry</option>
+            <option value="Bakery">Bakery</option>
+            <option value="Meat &amp; Fish">Meat &amp; Fish</option>
+          </select>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <input id="m-f-qty" type="number" min="0.1" step="0.1" required placeholder="Qty (e.g. 3)" class="rounded-sm border-outline-variant bg-surface-container-lowest font-body text-body-md text-on-surface">
+            <select id="m-f-unit" class="rounded-sm border-outline-variant bg-surface-container-lowest font-body text-body-md text-on-surface">
+              <option value="units">units</option>
+              <option value="g">g</option>
+              <option value="kg">kg</option>
+              <option value="bunches">bunches</option>
+            </select>
+          </div>
+          <input id="m-f-date" type="date" value="2026-12-30" class="rounded-sm border-outline-variant bg-surface-container-lowest font-body text-body-md text-on-surface">
+          <input id="m-f-file" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" onchange="handleMobileImg(event)">
+          <button type="button" onclick="document.getElementById(&#39;m-f-file&#39;).click()" class="w-full py-2.5 rounded-sm border border-dashed border-outline bg-surface-container-low font-label text-label-md text-on-surface flex items-center justify-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">add_a_photo</span>
+            <span id="m-f-photo-label">Upload food photo (optional)</span>
+          </button>
+          <button type="submit" class="w-full py-2.5 rounded-sm bg-primary text-on-primary font-label text-label-lg">Save to inventory</button>
+        </form>
+      </section>
+
+      <!-- Search & Category Chips -->
+      <section aria-label="Search and filter" class="flex flex-col gap-gutter-sm">
+        <div class="relative">
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+          <input id="m-search" type="search" oninput="renderMobileList()" placeholder="Search stored food..." class="w-full pl-9 pr-3 py-2 rounded-sm border-outline-variant bg-surface-container-lowest font-body text-body-md text-on-surface">
+        </div>
+        <div class="flex flex-wrap gap-1.5" role="group" aria-label="Category filter">
+          <button type="button" onclick="setMobileCat(&#39;all&#39;)" data-m-cat="all" class="px-3 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm">All</button>
+          <button type="button" onclick="setMobileCat(&#39;Produce&#39;)" data-m-cat="Produce" class="px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label text-label-sm">Produce</button>
+          <button type="button" onclick="setMobileCat(&#39;Grains &amp; Pantry&#39;)" data-m-cat="Grains &amp; Pantry" class="px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label text-label-sm">Pantry</button>
+          <button type="button" onclick="setMobileCat(&#39;Bakery&#39;)" data-m-cat="Bakery" class="px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label text-label-sm">Bakery</button>
+          <button type="button" onclick="setMobileCat(&#39;Meat &amp; Fish&#39;)" data-m-cat="Meat &amp; Fish" class="px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label text-label-sm">Fish</button>
+        </div>
+      </section>
+
+      <!-- Mobile Food Collection -->
+      <section aria-label="Saved food items" id="m-inv-list" class="flex flex-col gap-gutter-md">
+        <!-- Populated by JS -->
+      </section>
+
+    </main>
+  </div>
+
+  <script data-stitch-original-script="cfafd9f7499d958f===../../images/inv_tomatoes.jpg|||32204f2e4f7e2cac===../../images/sample_strawberries.jpg|||43af45a79cf09566===../../images/sample_avocado.jpg|||bd3713c22c04dfe9===../../images/inv_spinach.jpg|||4bdd1e4cb64cb3a5===../../images/inv_rice.jpg|||dce6cc49af0ee515===../../images/sample_salmon.jpg">
+    let mItems = [
+      { id: 1, name: 'Heirloom Tomatoes', category: 'Produce', qty: 4, unit: 'units', date: '2026-12-31', status: 'fresh', statusLabel: 'Fresh', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCkCGlFeM2ABvQJsVhYw-7Z88XrX6Kkydr80ifGrP-dZrVj8Z8jerDyKpP7r9MaHpKBr7vnLJXaBYl_nPa2L_YPQGGAKmrHAwMt2xt9geqqpehyNsqkd40Xq91Hz85ucQ0y9LDKJZXVMOmqCJqxQlZWN_vBFexJuzLGThNX5j1BxCRhoUW0Vaqf_Q8tHLhCEbxXxp7fR5J0j_GNrdxsYLQ8tMh5nFkoYoSRfxGmUdst9u0tUuJVHA' },
+      { id: 2, name: 'Organic Strawberries', category: 'Produce', qty: 450, unit: 'g', date: '2026-12-28', status: 'expiring', statusLabel: 'Use soon', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBYjo7MYOqwye4hs7arZHk-jcWF7wPYPd9tZeMPjSkw5iLJ31BftCmiEsPKDQlWAWwq-Hker6xfvw8Qba_MvAYme4iGcwsqelMGbQwcbGviugScE0OcAKQlIun4ib6HyLqMROWv4Wkefi41omawE56y2vp_tJvLhsGnm14UQnsfcVBJFYI3W7PcLMx4Jl06TfzTP0hHMPYMbMYZXtpcH1xUEfIkuJiM2VSK4Y19y-9il5SzB2YkpwpEPGHBRYc' },
+      { id: 3, name: 'Hass Avocados', category: 'Produce', qty: 3, unit: 'units', date: '2026-12-30', status: 'fresh', statusLabel: 'Fresh', img: 'https://lh3.googleusercontent.com/aida/ALJJyrAA9dVANDUoA4LgmRU_9x04-z8oSa4WC3go_5AUss7fnzIPUXtmpCmeuIiWIfslS3ZUrQpYgLS9FZvHuRUDsNeKQLF-nnnStQF3hyWbDNac075jAnec5t-FonDWuK0-5jehLlPV8IJmaFBeyl8HlhIJsEufu2FFgKLxkENROF01KPQRAAon2rdKy0CX1Zl4qnUwMESwk1HbHMmlP2SN5AGRqBsPzQXt0KtefCpTEOOwywvHKQ3HCx7n' },
+      { id: 4, name: 'Baby Spinach', category: 'Produce', qty: 2, unit: 'bunches', date: '2026-12-28', status: 'attention', statusLabel: 'Needs check', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBsw2NodxTgNiB_JyXgR_Ynv0Moz8oESD8MDN3Z2fk_vhDxZ6pXqIAWJ1zvkpEh1wh50n6mgfKuB8yz_CSec6Fab994DwxY1AZsXc_6deyJcZpZa7zQVA7IznHHqcA7VejOILcsnQAcZvl8BY4fFoNd8CcdQixVDVGNzgRLH7n8-hSwDOCRL1miDqiwgRyoAlJP5L7AGdiOMU4MWhoKhInmE-E7hGEANtA9hj6wYspsqrKriuj6' },
+      { id: 5, name: 'Jasmine White Rice', category: 'Grains & Pantry', qty: 1.5, unit: 'kg', date: '2027-06-15', status: 'fresh', statusLabel: 'Good', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBfb6AdGU2CJueaNVw1FJi-Udvy1xZbU-xuCkgNDR5ZLrS0NuV8CdpR_zh2vHfnh-my8RVVn93N1QU9XZ-NUyCUnFs6qHFo6B6iMdlBCTejyCpa_buOzgdqzSmR85t8hrzUOJg1RQGaEvLLyAPr5quc0zmTeH11GMe28wLN-JZth7b0jzu6XCaYGxXp763KhK4nYazgDlsbcLuim4mx1dOqph4oye5vM8NTGTxaQe1DyX9a' },
+      { id: 6, name: 'Atlantic Salmon Fillet', category: 'Meat & Fish', qty: 380, unit: 'g', date: '2026-12-28', status: 'attention', statusLabel: 'Use today', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBNTqCPdxsPtvKqvzFGldrKiGZv4_n0bcW_WulB_K95QG0xyG1XXl-ymThNzWnGyObJErIT0mBcghKAly3enOvhrv-_e5KTF2oOfri065uDK4Y2wmPYXIEpAdWofcRDlaKMDEJp1UeUUWg6pQhHEbTN5bTQXQypw7CTGio102iXuT6QMi7VtELyfNlkkQV8z-ah6Ja-iuF9YvqvWkZqkF57VP28g0TMtXZ0vLpXa-L5vtG_pKOl3nk' }
+    ];
+
+    let activeCat = 'all';
+    let mPendingImg = '';
+
+    function toggleMobileMenu() {
+      const d = document.getElementById('m-drawer');
+      const b = document.getElementById('m-menu-btn');
+      const hidden = d.classList.toggle('hidden');
+      b.setAttribute('aria-expanded', String(!hidden));
+    }
+
+    function toggleMobileForm(show) {
+      document.getElementById('m-form-card').classList.toggle('hidden', !show);
+    }
+
+    function setMobileCat(cat) {
+      activeCat = cat;
+      document.querySelectorAll('[data-m-cat]').forEach((b) => {
+        const on = b.getAttribute('data-m-cat') === cat;
+        b.className = on
+          ? 'px-3 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm'
+          : 'px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label text-label-sm';
+      });
+      renderMobileList();
+    }
+
+    function handleMobileImg(e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        mPendingImg = ev.target.result;
+        document.getElementById('m-f-photo-label').textContent = 'Photo attached';
+      };
+      r.readAsDataURL(f);
+    }
+
+    function saveMobileFood(e) {
+      e.preventDefault();
+      const name = document.getElementById('m-f-name').value.trim();
+      const category = document.getElementById('m-f-cat').value;
+      const qty = parseFloat(document.getElementById('m-f-qty').value);
+      const unit = document.getElementById('m-f-unit').value;
+      const date = document.getElementById('m-f-date').value;
+      if (!name || isNaN(qty)) return;
+      mItems.unshift({ id: Date.now(), name, category, qty, unit, date, status: 'fresh', statusLabel: 'Just added', img: mPendingImg });
+      mPendingImg = '';
+      e.target.reset();
+      document.getElementById('m-f-photo-label').textContent = 'Upload food photo (optional)';
+      toggleMobileForm(false);
+      renderMobileList();
+    }
+
+    function deleteMobileItem(id) {
+      mItems = mItems.filter(i => i.id !== id);
+      renderMobileList();
+    }
+
+    function renderMobileList() {
+      const q = document.getElementById('m-search').value.trim().toLowerCase();
+      const list = mItems.filter(i => (!q || i.name.toLowerCase().includes(q)) && (activeCat === 'all' || i.category === activeCat));
+      document.getElementById('m-inv-list').innerHTML = list.map((item) => {
+        const badgeCls = item.status === 'expiring'
+          ? 'bg-warning-container text-on-warning-container'
+          : item.status === 'attention'
+          ? 'bg-primary-container text-on-primary-container'
+          : 'bg-success-container text-on-success-container';
+
+        const imgHtml = item.img
+          ? '<img src="' + item.img + '" alt="' + item.name + '" class="w-full h-full object-cover">'
+          : '<div class="w-full h-full bg-surface-container-low flex items-center justify-center text-on-surface-variant"><span class="material-symbols-outlined text-[24px]">restaurant</span></div>';
+
+        return (
+          '<article class="rounded bg-surface-container-lowest border border-outline-variant shadow-sm overflow-hidden flex flex-col">' +
+            '<div class="relative aspect-[16/9] bg-surface-container border-b border-outline-variant">' +
+              imgHtml +
+              '<span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full font-label text-label-sm ' + badgeCls + '">' + item.statusLabel + '</span>' +
+            '</div>' +
+            '<div class="p-gutter-lg flex flex-col gap-gutter-sm">' +
+              '<div class="flex items-start justify-between gap-gutter-sm">' +
+                '<div class="flex flex-col">' +
+                  '<span class="font-label text-label-sm text-on-surface-variant">' + item.category + '</span>' +
+                  '<h2 class="font-title text-title-md text-on-surface">' + item.name + '</h2>' +
+                '</div>' +
+                '<span class="font-body text-body-sm text-on-surface-variant tabular-nums">' + item.qty + ' ' + item.unit + '</span>' +
+              '</div>' +
+              '<div class="flex items-center justify-between pt-2 border-t border-outline-variant">' +
+                '<span class="font-body text-body-sm text-on-surface-variant tabular-nums">Until ' + item.date + '</span>' +
+                '<button type="button" onclick="deleteMobileItem(' + item.id + ')" class="px-3 py-1 rounded-sm border border-outline-variant text-error font-label text-label-sm">Delete</button>' +
+              '</div>' +
+            '</div>' +
+          '</article>'
+        );
+      }).join('');
+
+      document.getElementById('m-stat-total').textContent = String(mItems.length);
+      document.getElementById('m-stat-exp').textContent = String(mItems.filter(i => i.status === 'expiring').length);
+      document.getElementById('m-stat-att').textContent = String(mItems.filter(i => i.status === 'attention').length);
+    }
+
+    renderMobileList();
+  </script>
+
+
+</body></html>

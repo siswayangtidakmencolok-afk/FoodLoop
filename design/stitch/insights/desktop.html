@@ -1,0 +1,624 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Waste Insights — FoodLoop</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5C3A21',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F3E5D8',
+        'on-primary-container': '#3D2411',
+        'secondary': '#9C6B3F',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EFE2D3',
+        'on-secondary-container': '#4A311A',
+        'tertiary': '#3E6248',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#E2EDE5',
+        'on-tertiary-container': '#213B28',
+        'success': '#3E6248',
+        'on-success': '#FFFFFF',
+        'success-container': '#E2EDE5',
+        'on-success-container': '#213B28',
+        'warning': '#A85D26',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FBEAD8',
+        'on-warning-container': '#592D0B',
+        'error': '#A84D35',
+        'on-error': '#FFFFFF',
+        'error-container': '#FAE5DE',
+        'on-error-container': '#5C2214',
+        'background': '#FBF8F3',
+        'on-background': '#241B15',
+        'surface': '#FBF8F3',
+        'surface-dim': '#E4D8C8',
+        'surface-bright': '#FFFFFF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F5EFE6',
+        'surface-container': '#EDE4D8',
+        'surface-container-high': '#E4D8C8',
+        'surface-container-highest': '#DDD0BF',
+        'on-surface': '#241B15',
+        'on-surface-variant': '#5E4C3E',
+        'outline': '#8A7666',
+        'outline-variant': '#E2D7CA',
+        'inverse-surface': '#2C221B',
+        'inverse-on-surface': '#F5EFE6',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Hanken Grotesk"', 'sans-serif'],
+        'body': ['"Hanken Grotesk"', 'sans-serif'],
+        'label': ['"Hanken Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Horizontal Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant">
+      <div class="w-full max-w-[1440px] mx-auto px-gutter-xl h-14 flex items-center justify-between gap-gutter-xl">
+        <div class="flex items-center gap-gutter-xl">
+          <a href="../dashboard/desktop.html" class="flex items-center gap-gutter-sm shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-sm">
+            <div class="w-8 h-8 rounded-sm bg-primary text-on-primary flex items-center justify-center shrink-0" aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 21c-4.5-3.2-7-6.8-7-10.5C5 6.8 8 4 12 4s7 2.8 7 6.5c0 3.7-2.5 7.3-7 10.5Z"></path>
+                <path d="M12 10v7"></path>
+                <path d="M12 13l3-2"></path>
+              </svg>
+            </div>
+            <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">FoodLoop</span>
+          </a>
+
+          <nav aria-label="Global navigation" class="flex items-center gap-1">
+            <a href="../dashboard/desktop.html" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-lg transition-colors">
+              <span data-design-text-token="label-lg">Dashboard</span>
+            </a>
+            <a href="../screens/food-check-desktop/FoodCheckDesktop.html" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-lg transition-colors">
+              <span data-design-text-token="label-lg">Food Check</span>
+            </a>
+            <a href="../screens/inventory-desktop/InventoryDesktop.html" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-lg transition-colors">
+              <span data-design-text-token="label-lg">Inventory</span>
+            </a>
+            <a href="#waste-insights" aria-current="page" class="px-3 py-1.5 rounded-sm bg-primary-container text-on-primary-container font-label text-label-lg transition-colors">
+              <span data-design-text-token="label-lg">Waste Insights</span>
+            </a>
+            <a href="#reports" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-lg transition-colors">
+              <span data-design-text-token="label-lg">Reports</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-gutter-md">
+          <span class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">
+            Demo inventory data
+          </span>
+          <div class="inline-flex items-center gap-gutter-sm px-2 py-1 rounded-full bg-surface-container-low border border-outline-variant">
+            <span class="w-7 h-7 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-label text-label-md" data-design-text-token="label-md">ML</span>
+            <span class="font-label text-label-md text-on-surface pr-1" data-design-text-token="label-md">Maya Lin</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Full-Width Desktop Application Body -->
+    <main id="waste-insights" class="flex-1 w-full max-w-[1440px] mx-auto px-gutter-xl py-gutter-xl flex flex-col gap-gutter-xl">
+
+      <!-- 4. Page Introduction -->
+      <section aria-labelledby="wi-title" class="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-lg pb-gutter-lg border-b border-outline-variant">
+        <div class="flex flex-col gap-gutter-xs max-w-prose">
+          <span class="font-label text-label-sm text-on-secondary-container uppercase tracking-wider" data-design-text-token="label-sm">Inventory intelligence · Dec 27, 2026</span>
+          <h1 id="wi-title" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Waste Insights</h1>
+          <p class="font-body text-body-lg text-on-surface-variant" data-design-text-token="body-lg">
+            Understand your food inventory, prioritize items that need attention, and make smarter decisions to reduce food waste.
+          </p>
+        </div>
+
+        <div role="note" class="flex items-start gap-gutter-sm px-gutter-lg py-gutter-md rounded bg-surface-container-low border border-outline-variant max-w-md">
+          <span class="material-symbols-outlined text-[18px] text-tertiary shrink-0 mt-0.5" aria-hidden="true">info</span>
+          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+            Calculated from your saved Inventory. Recorded dates are organizational references, not proof that food is safe or unsafe.
+          </p>
+        </div>
+      </section>
+
+      <!-- 5. Inventory Intelligence Overview (4 Varied Widgets) -->
+      <section aria-label="Inventory intelligence summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
+        <!-- Total Stored Items -->
+        <article class="rounded bg-surface-container-lowest border border-outline-variant shadow-sm p-gutter-lg flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-0.5">
+            <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Total stored items</span>
+            <span class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">8</span>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Across 4 categories</span>
+          </div>
+          <div class="w-11 h-11 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">inventory_2</span>
+          </div>
+        </article>
+
+        <!-- Approaching Recorded Date -->
+        <article class="rounded bg-surface-container-lowest border border-outline-variant shadow-sm p-gutter-lg flex flex-col justify-between gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Approaching date</span>
+            <span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">Next 3 days</span>
+          </div>
+          <span class="font-headline text-headline-lg text-warning tabular-nums" data-design-text-token="headline-lg">2</span>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Plan into upcoming meals</span>
+        </article>
+
+        <!-- Past Recorded Date -->
+        <article class="rounded bg-surface-container-lowest border border-outline-variant shadow-sm p-gutter-lg flex flex-col justify-between gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Past recorded date</span>
+            <span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm" data-design-text-token="label-sm">Review first</span>
+          </div>
+          <span class="font-headline text-headline-lg text-error tabular-nums" data-design-text-token="headline-lg">2</span>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Check condition &amp; update</span>
+        </article>
+
+        <!-- Requiring Attention -->
+        <article class="rounded bg-surface-container-low border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Requiring attention</span>
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">priority_high</span>
+          </div>
+          <span class="font-headline text-headline-lg text-primary tabular-nums" data-design-text-token="headline-lg">5</span>
+          <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">2 past · 2 soon · 1 undated</span>
+        </article>
+      </section>
+
+      <!-- Main 12-Column Workspace: Priority Overview (8) + Timeline & Category Breakdown (4) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+        <!-- Left 8 Columns: Interactive Filter Bar + Priority Overview -->
+        <section aria-labelledby="priority-heading" class="lg:col-span-8 flex flex-col gap-gutter-lg">
+
+          <!-- 11. Interactive Search, Filter & Sort Bar -->
+          <div class="rounded bg-surface-container-lowest border border-outline-variant shadow-sm p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center">
+              <div class="md:col-span-5 relative">
+                <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+                <input id="wi-search" type="search" oninput="renderPriorityList()" placeholder="Search food items..." class="w-full pl-9 pr-3 py-2 rounded-sm border-outline-variant bg-surface-container-low font-body text-body-md text-on-surface focus:border-primary focus:ring-primary">
+              </div>
+              <div class="md:col-span-3">
+                <select id="wi-cat" onchange="renderPriorityList()" aria-label="Filter by category" class="w-full py-2 rounded-sm border-outline-variant bg-surface-container-low font-body text-body-md text-on-surface focus:border-primary focus:ring-primary">
+                  <option value="all">All categories</option>
+                  <option value="Produce">Produce</option>
+                  <option value="Grains &amp; Pantry">Grains &amp; Pantry</option>
+                  <option value="Bakery">Bakery</option>
+                  <option value="Meat &amp; Fish">Meat &amp; Fish</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <select id="wi-status" onchange="renderPriorityList()" aria-label="Filter by date status" class="w-full py-2 rounded-sm border-outline-variant bg-surface-container-low font-body text-body-md text-on-surface focus:border-primary focus:ring-primary">
+                  <option value="all">All dates</option>
+                  <option value="past">Past date</option>
+                  <option value="approaching">Approaching</option>
+                  <option value="nodate">No date</option>
+                  <option value="upcoming">Upcoming</option>
+                </select>
+              </div>
+              <div class="md:col-span-2">
+                <select id="wi-sort" onchange="renderPriorityList()" aria-label="Sort items" class="w-full py-2 rounded-sm border-outline-variant bg-surface-container-low font-body text-body-md text-on-surface focus:border-primary focus:ring-primary">
+                  <option value="nearest">Nearest date</option>
+                  <option value="name">Name (A–Z)</option>
+                  <option value="category">Category</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6. Priority Overview List -->
+          <div class="rounded bg-surface-container-lowest border border-outline-variant shadow-sm p-gutter-xl flex flex-col gap-gutter-lg">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-md border-b border-outline-variant">
+              <div class="flex flex-col gap-0.5">
+                <h2 id="priority-heading" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Priority Overview</h2>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Items ordered by recorded date urgency so you know what to review first.</p>
+              </div>
+              <span id="wi-count-pill" class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm tabular-nums" data-design-text-token="label-sm">8 items shown</span>
+            </header>
+
+            <div id="priority-list" class="flex flex-col gap-gutter-md">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+        </section>
+
+        <!-- Right 4 Columns: Timeline + Category Breakdown + Actionable Insights -->
+        <aside aria-label="Timeline, categories, and insights" class="lg:col-span-4 flex flex-col gap-gutter-xl">
+
+          <!-- 8. Food Timeline & Date Awareness -->
+          <section aria-labelledby="timeline-heading" class="rounded bg-surface-container-lowest border border-outline-variant shadow-sm p-gutter-xl flex flex-col gap-gutter-md">
+            <header class="flex flex-col gap-0.5">
+              <h2 id="timeline-heading" class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Date Timeline</h2>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Grouped by recorded inventory dates.</p>
+            </header>
+
+            <div class="flex flex-col divide-y divide-outline-variant">
+              <button type="button" onclick="quickFilterStatus(&#39;past&#39;)" class="py-2.5 flex items-center justify-between text-left hover:bg-surface-container-low px-2 rounded-sm transition-colors">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-2.5 h-2.5 rounded-full bg-error shrink-0"></span>
+                  <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Past recorded dates</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">2</span>
+              </button>
+
+              <button type="button" onclick="quickFilterStatus(&#39;approaching&#39;)" class="py-2.5 flex items-center justify-between text-left hover:bg-surface-container-low px-2 rounded-sm transition-colors">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-2.5 h-2.5 rounded-full bg-warning shrink-0"></span>
+                  <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Today &amp; next 3 days</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">2</span>
+              </button>
+
+              <button type="button" onclick="quickFilterStatus(&#39;upcoming&#39;)" class="py-2.5 flex items-center justify-between text-left hover:bg-surface-container-low px-2 rounded-sm transition-colors">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-2.5 h-2.5 rounded-full bg-tertiary shrink-0"></span>
+                  <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Upcoming dates</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">3</span>
+              </button>
+
+              <button type="button" onclick="quickFilterStatus(&#39;nodate&#39;)" class="py-2.5 flex items-center justify-between text-left hover:bg-surface-container-low px-2 rounded-sm transition-colors">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-2.5 h-2.5 rounded-full bg-secondary shrink-0"></span>
+                  <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">No date recorded</span>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">1</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- 9. Category & Inventory Breakdown -->
+          <section aria-labelledby="cat-heading" class="rounded bg-surface-container-lowest border border-outline-variant shadow-sm p-gutter-xl flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between">
+              <h2 id="cat-heading" class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Category breakdown</h2>
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">8 total</span>
+            </header>
+
+            <div class="flex flex-col gap-gutter-md">
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between font-body text-body-sm">
+                  <span class="text-on-surface" data-design-text-token="body-sm">Produce (Fruits &amp; Veg)</span>
+                  <span class="text-on-surface-variant tabular-nums" data-design-text-token="body-sm">4 items</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                  <div class="h-full rounded-full bg-tertiary" style="width: 50%"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between font-body text-body-sm">
+                  <span class="text-on-surface" data-design-text-token="body-sm">Grains &amp; Pantry</span>
+                  <span class="text-on-surface-variant tabular-nums" data-design-text-token="body-sm">2 items</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                  <div class="h-full rounded-full bg-secondary" style="width: 25%"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between font-body text-body-sm">
+                  <span class="text-on-surface" data-design-text-token="body-sm">Bakery</span>
+                  <span class="text-on-surface-variant tabular-nums" data-design-text-token="body-sm">1 item</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                  <div class="h-full rounded-full bg-primary" style="width: 12.5%"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between font-body text-body-sm">
+                  <span class="text-on-surface" data-design-text-token="body-sm">Meat &amp; Fish</span>
+                  <span class="text-on-surface-variant tabular-nums" data-design-text-token="body-sm">1 item</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+                  <div class="h-full rounded-full bg-error" style="width: 12.5%"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 10. Actionable Insights (Deterministic, Inventory-Based) -->
+          <section aria-labelledby="insights-heading" class="rounded bg-surface-container-low border border-outline-variant p-gutter-xl flex flex-col gap-gutter-md">
+            <h2 id="insights-heading" class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Actionable insights</h2>
+
+            <div class="flex flex-col gap-gutter-sm">
+              <article class="rounded bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col gap-1.5">
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Review past-date items first</span>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                  2 items are past their recorded date. Check their visual condition and update or remove them in Inventory.
+                </p>
+                <a href="../screens/inventory-desktop/InventoryDesktop.html" class="font-label text-label-md text-primary hover:underline self-start pt-0.5">Open Inventory →</a>
+              </article>
+
+              <article class="rounded bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col gap-1.5">
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">2 items approaching within 3 days</span>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                  Strawberries and Artisan Sourdough Loaf have upcoming dates. Prioritize them in your next meal plan.
+                </p>
+              </article>
+
+              <article class="rounded bg-surface-container-lowest border border-outline-variant p-gutter-md flex flex-col gap-1.5">
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">1 item has no recorded date</span>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                  Rolled Oats has no availability date. Adding a target date helps keep pantry items from being overlooked.
+                </p>
+                <a href="../screens/inventory-desktop/InventoryDesktop.html" class="font-label text-label-md text-primary hover:underline self-start pt-0.5">Add date in Inventory →</a>
+              </article>
+            </div>
+          </section>
+
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <script data-stitch-original-script="bd3713c22c04dfe9===../images/inv_spinach.jpg|||dce6cc49af0ee515===../images/sample_salmon.jpg|||32204f2e4f7e2cac===../images/sample_strawberries.jpg|||83aeb6e46177814f===../images/inv_bread.jpg|||43af45a79cf09566===../images/sample_avocado.jpg|||cfafd9f7499d958f===../images/inv_tomatoes.jpg|||6cbc973055c182ef===../images/inv_rice.jpg">
+    const INSIGHT_ITEMS = [
+      {
+        id: 1,
+        name: 'Baby Spinach',
+        category: 'Produce',
+        qty: '2 bunches',
+        date: '2026-12-25',
+        daysDelta: -2,
+        status: 'past',
+        statusLabel: '2 days past recorded date',
+        reason: 'Past recorded date — inspect leaves visually or remove if wilted.',
+        img: 'https://lh3.googleusercontent.com/aida/ALJJyrBsw2NodxTgNiB_JyXgR_Ynv0Moz8oESD8MDN3Z2fk_vhDxZ6pXqIAWJ1zvkpEh1wh50n6mgfKuB8yz_CSec6Fab994DwxY1AZsXc_6deyJcZpZa7zQVA7IznHHqcA7VejOILcsnQAcZvl8BY4fFoNd8CcdQixVDVGNzgRLH7n8-hSwDOCRL1miDqiwgRyoAlJP5L7AGdiOMU4MWhoKhInmE-E7hGEANtA9hj6wYspsqrKriuj6',
+        notes: 'Stored in refrigerator crisper drawer.'
+      },
+      {
+        id: 2,
+        name: 'Atlantic Salmon Fillet',
+        category: 'Meat & Fish',
+        qty: '380 g',
+        date: '2026-12-26',
+        daysDelta: -1,
+        status: 'past',
+        statusLabel: '1 day past recorded date',
+        reason: 'Past recorded date — review storage and discard if questionable.',
+        img: 'https://lh3.googleusercontent.com/aida/ALJJyrBNTqCPdxsPtvKqvzFGldrKiGZv4_n0bcW_WulB_K95QG0xyG1XXl-ymThNzWnGyObJErIT0mBcghKAly3enOvhrv-_e5KTF2oOfri065uDK4Y2wmPYXIEpAdWofcRDlaKMDEJp1UeUUWg6pQhHEbTN5bTQXQypw7CTGio102iXuT6QMi7VtELyfNlkkQV8z-ah6Ja-iuF9YvqvWkZqkF57VP28g0TMtXZ0vLpXa-L5vtG_pKOl3nk',
+        notes: 'Keep refrigerated; never taste questionable fish.'
+      },
+      {
+        id: 3,
+        name: 'Organic Strawberries',
+        category: 'Produce',
+        qty: '450 g',
+        date: '2026-12-28',
+        daysDelta: 1,
+        status: 'approaching',
+        statusLabel: 'In 1 day (Dec 28)',
+        reason: 'Approaching recorded date — prioritize for use or freezing.',
+        img: 'https://lh3.googleusercontent.com/aida/ALJJyrBYjo7MYOqwye4hs7arZHk-jcWF7wPYPd9tZeMPjSkw5iLJ31BftCmiEsPKDQlWAWwq-Hker6xfvw8Qba_MvAYme4iGcwsqelMGbQwcbGviugScE0OcAKQlIun4ib6HyLqMROWv4Wkefi41omawE56y2vp_tJvLhsGnm14UQnsfcVBJFYI3W7PcLMx4Jl06TfzTP0hHMPYMbMYZXtpcH1xUEfIkuJiM2VSK4Y19y-9il5SzB2YkpwpEPGHBRYc',
+        notes: 'Recent Food Check noted minor softening on two berries.'
+      },
+      {
+        id: 4,
+        name: 'Artisan Sourdough Loaf',
+        category: 'Bakery',
+        qty: '1 loaf',
+        date: '2026-12-29',
+        daysDelta: 2,
+        status: 'approaching',
+        statusLabel: 'In 2 days (Dec 29)',
+        reason: 'Approaching recorded date — slice and freeze extra portions if unused.',
+        img: 'https://lh3.googleusercontent.com/aida/ALJJyrAkMsRkkhmduC7En3rKcEiIsrnhTWiHv77ts4zsAw4Br333kQp9wmDfzs83CGH8Ny3iN6E5w0MueO7JAb6gGrMIbLp6ao_IBxVNyRKSopu8tX4BT8qFcTAsA4BCB_HvXMZ_CtoubBHcypGoh3TolyLP6rvbK3TUiiK7BnrA1hOP3Cmz8gIh_kSAj6RtzwFCMUNX0CnmWZssH0KUEG8tkmLsjfsMhKUhq4A9jOtf0QvuRrALtA',
+        notes: 'Stored in bread box at room temperature.'
+      },
+      {
+        id: 5,
+        name: 'Rolled Oats (Pantry)',
+        category: 'Grains & Pantry',
+        qty: '750 g',
+        date: '',
+        daysDelta: 999,
+        status: 'nodate',
+        statusLabel: 'No date recorded',
+        reason: 'No availability date set — add a reference date in Inventory.',
+        img: '',
+        notes: 'Dry pantry jar; no photo uploaded yet.'
+      },
+      {
+        id: 6,
+        name: 'Hass Avocados',
+        category: 'Produce',
+        qty: '3 units',
+        date: '2026-12-30',
+        daysDelta: 3,
+        status: 'upcoming',
+        statusLabel: 'In 3 days (Dec 30)',
+        reason: 'Upcoming recorded date — currently firm-ripe.',
+        img: 'https://lh3.googleusercontent.com/aida/ALJJyrAA9dVANDUoA4LgmRU_9x04-z8oSa4WC3go_5AUss7fnzIPUXtmpCmeuIiWIfslS3ZUrQpYgLS9FZvHuRUDsNeKQLF-nnnStQF3hyWbDNac075jAnec5t-FonDWuK0-5jehLlPV8IJmaFBeyl8HlhIJsEufu2FFgKLxkENROF01KPQRAAon2rdKy0CX1Zl4qnUwMESwk1HbHMmlP2SN5AGRqBsPzQXt0KtefCpTEOOwywvHKQ3HCx7n',
+        notes: 'Checked fresh via Food Check.'
+      },
+      {
+        id: 7,
+        name: 'Heirloom Tomatoes',
+        category: 'Produce',
+        qty: '4 units',
+        date: '2026-12-31',
+        daysDelta: 4,
+        status: 'upcoming',
+        statusLabel: 'In 4 days (Dec 31)',
+        reason: 'Upcoming recorded date — store stem-side down at cool room temp.',
+        img: 'https://lh3.googleusercontent.com/aida/ALJJyrCkCGlFeM2ABvQJsVhYw-7Z88XrX6Kkydr80ifGrP-dZrVj8Z8jerDyKpP7r9MaHpKBr7vnLJXaBYl_nPa2L_YPQGGAKmrHAwMt2xt9geqqpehyNsqkd40Xq91Hz85ucQ0y9LDKJZXVMOmqCJqxQlZWN_vBFexJuzLGThNX5j1BxCRhoUW0Vaqf_Q8tHLhCEbxXxp7fR5J0j_GNrdxsYLQ8tMh5nFkoYoSRfxGmUdst9u0tUuJVHA',
+        notes: 'Countertop ceramic plate.'
+      },
+      {
+        id: 8,
+        name: 'Jasmine White Rice',
+        category: 'Grains & Pantry',
+        qty: '1.5 kg',
+        date: '2027-06-15',
+        daysDelta: 170,
+        status: 'upcoming',
+        statusLabel: 'Jun 15, 2027',
+        reason: 'Long-term pantry staple with distant recorded date.',
+        img: 'https://lh3.googleusercontent.com/aida/ALJJyrDYAtfobyy0Eu61-a0YPB9FTmuVd4FKp-MohcylM9ijjKE9WhKsoIzkCIOOWQbbFnU2XtKtO3z5XXlO0QFwc5u4bnf6STTfDkHMAtBzSPFpoaeiqqXCVSZwfJiJ3SvNgEp3L57-Xd_YU7k8rfTQUbWLxj4ZQQ5GGxGa3Cb4nIxorlKmppF6d6DaFAAqdDEb9B26UyusullbTDQ4XuUWqTLKSoHcU4fv-IRE-flQhxQs4IUE',
+        notes: 'Sealed airtight pantry container.'
+      }
+    ];
+
+    function getBadgeStyle(status) {
+      if (status === 'past') return 'bg-error-container text-on-error-container';
+      if (status === 'approaching') return 'bg-warning-container text-on-warning-container';
+      if (status === 'nodate') return 'bg-secondary-container text-on-secondary-container';
+      return 'bg-success-container text-on-success-container';
+    }
+
+    function getCardBorder(status) {
+      if (status === 'past') return 'border-error/40 bg-surface-container-lowest';
+      if (status === 'approaching') return 'border-warning/40 bg-surface-container-lowest';
+      return 'border-outline-variant bg-surface-container-lowest';
+    }
+
+    function quickFilterStatus(status) {
+      document.getElementById('wi-status').value = status;
+      renderPriorityList();
+    }
+
+    function renderPriorityList() {
+      const q = document.getElementById('wi-search').value.trim().toLowerCase();
+      const cat = document.getElementById('wi-cat').value;
+      const st = document.getElementById('wi-status').value;
+      const sort = document.getElementById('wi-sort').value;
+
+      let items = INSIGHT_ITEMS.filter((i) => {
+        const matchQ = !q || i.name.toLowerCase().includes(q) || i.category.toLowerCase().includes(q);
+        const matchCat = cat === 'all' || i.category === cat;
+        const matchSt = st === 'all' || i.status === st;
+        return matchQ && matchCat && matchSt;
+      });
+
+      if (sort === 'nearest') {
+        items.sort((a, b) => a.daysDelta - b.daysDelta);
+      } else if (sort === 'name') {
+        items.sort((a, b) => a.name.localeCompare(b.name));
+      } else if (sort === 'category') {
+        items.sort((a, b) => a.category.localeCompare(b.category));
+      }
+
+      document.getElementById('wi-count-pill').textContent = items.length + (items.length === 1 ? ' item shown' : ' items shown');
+
+      const container = document.getElementById('priority-list');
+      if (items.length === 0) {
+        container.innerHTML = '<p class="py-8 text-center font-body text-body-md text-on-surface-variant">No inventory items match the selected filters.</p>';
+        return;
+      }
+
+      container.innerHTML = items.map((item) => {
+        const media = item.img
+          ? '<img src="' + item.img + '" alt="' + item.name + '" class="w-16 h-16 rounded-sm object-cover border border-outline-variant shrink-0">'
+          : '<div class="w-16 h-16 rounded-sm bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface-variant shrink-0"><span class="material-symbols-outlined text-[24px]">grain</span></div>';
+
+        return (
+          '<details class="group rounded border ' + getCardBorder(item.status) + ' overflow-hidden">' +
+            '<summary class="p-gutter-md flex flex-wrap sm:flex-nowrap items-center justify-between gap-gutter-md cursor-pointer list-none hover:bg-surface-container-low transition-colors">' +
+              '<div class="flex items-center gap-gutter-md min-w-0">' +
+                media +
+                '<div class="flex flex-col gap-0.5 min-w-0">' +
+                  '<div class="flex flex-wrap items-center gap-gutter-sm">' +
+                    '<h3 class="font-title text-title-md text-on-surface">' + item.name + '</h3>' +
+                    '<span class="font-label text-label-sm text-on-surface-variant">' + item.qty + ' · ' + item.category + '</span>' +
+                  '</div>' +
+                  '<p class="font-body text-body-sm text-on-surface-variant">' + item.reason + '</p>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex items-center gap-gutter-sm shrink-0 ml-auto">' +
+                '<span class="px-2.5 py-1 rounded-full font-label text-label-sm tabular-nums ' + getBadgeStyle(item.status) + '">' + item.statusLabel + '</span>' +
+                '<span class="material-symbols-outlined text-[18px] text-on-surface-variant transition-transform group-open:rotate-180" aria-hidden="true">expand_more</span>' +
+              '</div>' +
+            '</summary>' +
+            '<div class="px-gutter-md pb-gutter-md pt-gutter-sm border-t border-outline-variant bg-surface-container-low flex flex-wrap items-center justify-between gap-gutter-md">' +
+              '<div class="flex flex-col gap-0.5">' +
+                '<span class="font-body text-body-sm text-on-surface">Recorded date: <strong class="tabular-nums">' + (item.date || 'None') + '</strong></span>' +
+                '<span class="font-body text-body-sm text-on-surface-variant">' + item.notes + '</span>' +
+              '</div>' +
+              '<a href="../screens/inventory-desktop/InventoryDesktop.html" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-sm bg-primary text-on-primary font-label text-label-md hover:opacity-90">Edit in Inventory</a>' +
+            '</div>' +
+          '</details>'
+        );
+      }).join('');
+    }
+
+    renderPriorityList();
+  </script>
+
+
+</body></html>
