@@ -1,3 +1,29 @@
+## 2026-12-23 — Dashboard: implementasi desain Stitch dengan data nyata (branch `feature/ui-redesign-stitch`)
+
+### Diubah
+- `src/app/globals.css`: token desain Stitch Dashboard (prefiks `fl-`) + utilitas reusable
+  (`dash-card`, `dash-panel`, `dash-chip*`, `dash-btn-*`, `dash-table`, `dash-bar-*`) tanpa
+  menyentuh token oranye lama yang masih dipakai halaman lain.
+- `src/lib/dashboard-view.ts` (baru): view-model murni dari Inventory; memetakan metrik,
+  baris "terakhir ditambahkan", kartu prioritas (reuse `buildReport`), komposisi kategori,
+  surplus berisiko per satuan, dan catatan pola satu kalimat. Tanpa data contoh.
+- `src/components/dashboard-view.tsx`: ditulis ulang mengikuti referensi
+  `design/stitch/dashboard/{desktop,mobile}.html` (banner editorial, strip 3 metrik dengan
+  `dl`, tabel terakhir-ditambahkan responsif, grid 7/5 intelijensi vs prioritas, state
+  loading/empty/storage-unavailable). Bagian referensi yang membutuhkan data yang tidak
+  dimiliki aplikasi (tren waste 8 minggu, riwayat Food Check, log aktivitas, akun pengguna)
+  tidak dipalsukan; digantikan komposisi kategori dan risiko per satuan yang deterministik.
+- `src/app/page.tsx`: judul halaman kini h1 tunggal di banner dashboard.
+- `tests/dashboard-view.test.ts` (baru): metrik dari tanggal nyata, label jendela
+  (lewat/hari ini/segera/jauh/tanpa tanggal), urutan dan batas baris terbaru, batas 3 kartu
+  prioritas, persentase kategori, agregasi risiko per satuan, dan kasus inventory kosong.
+
+### Verifikasi
+- `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build`, `git diff --check`:
+  hasil aktual dicatat pada laporan pengerjaan; tidak ada commit/push.
+
+
+
 ## 2026-12-23 — Food Vision V3: verifikasi runtime nyata + dependensi tes service (branch `feature/food-vision-dataset`)
 
 ### Masalah yang ditemukan

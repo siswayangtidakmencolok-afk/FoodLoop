@@ -1,0 +1,436 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Food Check (Mobile) — FoodLoop</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#6E2517',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#FFEDE9',
+        'on-primary-container': '#5D180B',
+        'secondary': '#2E6A47',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D8F5E1',
+        'on-secondary-container': '#115131',
+        'tertiary': '#004541',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#D4F5F0',
+        'on-tertiary-container': '#003733',
+        'success': '#2E6A47',
+        'on-success': '#FFFFFF',
+        'success-container': '#D8F5E1',
+        'on-success-container': '#115131',
+        'warning': '#9A5B00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFECD4',
+        'on-warning-container': '#4D2C00',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#690005',
+        'background': '#FAF9F7',
+        'on-background': '#1A1C1B',
+        'surface': '#FAF9F7',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F4F3F1',
+        'surface-container': '#EFEEEC',
+        'surface-container-high': '#E9E8E6',
+        'surface-container-highest': '#E3E2E0',
+        'on-surface': '#1A1C1B',
+        'on-surface-variant': '#55423F',
+        'outline': '#776460',
+        'outline-variant': '#DED9D5',
+        'inverse-surface': '#2F3130',
+        'inverse-on-surface': '#F1F1EF',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Hanken Grotesk"', 'sans-serif'],
+        'body': ['"Hanken Grotesk"', 'sans-serif'],
+        'label': ['"Hanken Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Compact Mobile App Bar -->
+    <header class="sticky top-0 z-20 bg-surface-container-lowest border-b border-outline-variant px-gutter-lg h-14 flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-8 h-8 rounded-sm bg-primary text-on-primary flex items-center justify-center" aria-hidden="true">
+          <span class="material-symbols-outlined text-[18px]">eco</span>
+        </div>
+        <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">FoodLoop</span>
+      </div>
+      <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-md" data-design-text-token="label-md">Fruits &amp; Veg</span>
+    </header>
+
+    <!-- Mobile Main Content -->
+    <main class="flex-1 px-gutter-lg py-gutter-xl flex flex-col gap-gutter-xl">
+
+      <!-- 1. Page Header -->
+      <section aria-labelledby="mobile-page-title" class="flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 id="mobile-page-title" class="font-headline text-headline-lg-mobile text-on-surface text-balance" data-design-text-token="headline-lg-mobile">Food Check</h1>
+          <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+            Understand the visible condition of your fruits and vegetables.
+          </p>
+        </div>
+
+        <div role="note" data-component-id="alert-info" data-component-type="alert" data-component-variant="info" class="flex items-start gap-gutter-sm p-gutter-md rounded bg-tertiary-container text-on-tertiary-container border border-outline-variant">
+          <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">info</span>
+          <p class="font-body text-body-sm text-pretty" data-design-text-token="body-sm">
+            Visual analysis is an estimate, not a food safety test. It cannot detect pathogens or toxins.
+          </p>
+        </div>
+      </section>
+
+      <!-- 2. Mobile-First Input & Camera Workspace -->
+      <section aria-label="Image input workspace" class="rounded bg-surface-container-lowest border border-outline-variant p-gutter-lg flex flex-col gap-gutter-lg">
+        <!-- Tabs: Camera first on mobile -->
+        <div role="tablist" aria-label="Image input method" class="grid grid-cols-2 p-1 rounded bg-surface-container border border-outline-variant gap-1">
+          <button role="tab" id="m-tab-camera" aria-selected="true" aria-controls="m-panel-camera" type="button" onclick="switchMobileMode(&#39;camera&#39;)" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-2 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
+            <span data-design-text-token="label-lg">Camera</span>
+          </button>
+          <button role="tab" id="m-tab-upload" aria-selected="false" aria-controls="m-panel-upload" type="button" onclick="switchMobileMode(&#39;upload&#39;)" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-2 rounded-sm text-on-surface-variant font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload</span>
+            <span data-design-text-token="label-lg">Upload</span>
+          </button>
+        </div>
+
+        <!-- Mobile Camera Panel -->
+        <div role="tabpanel" id="m-panel-camera" aria-labelledby="m-tab-camera" class="flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Camera state</span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="setMobileCam(&#39;live&#39;)" id="m-cam-live" class="px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm">Live</button>
+              <button type="button" onclick="setMobileCam(&#39;denied&#39;)" id="m-cam-denied" class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm">Denied</button>
+              <button type="button" onclick="setMobileCam(&#39;unavailable&#39;)" id="m-cam-unavailable" class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm">Unavailable</button>
+            </div>
+          </div>
+
+          <div id="m-cam-view-live" class="flex flex-col gap-gutter-md">
+            <div class="relative rounded-md overflow-hidden border border-outline-variant bg-inverse-surface aspect-[4/3]">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAc8XhvoCBWUS0h2K6MTJ3pxx9e-avi1Axpec5hm4AhftLD0_NX2GOUbjS1uoooyXgj8DWHU6Y6r3kegscGKaBh9cV34bmp55bEge47fq8qIN4MQSkVDDGmMJihb9hPdNzo2LPbL39dnEgOPXQWvcHJjG5_AAcrbY4o94t9Wu3M5fliG_ngRo7Q_-dIaxszrJt64-LhyKokpUWvHdQjNVu3laaZCh7TEL-syp-Xba4Li6KqURtnV_AiKHPpQ9c" alt="Mobile camera preview" class="w-full h-full object-cover opacity-90">
+              <div class="absolute inset-4 border border-on-primary/50 rounded pointer-events-none"></div>
+              <div class="absolute top-2.5 left-2.5">
+                <span id="m-lens-label" class="px-2.5 py-0.5 rounded-full bg-inverse-surface text-inverse-on-surface font-label text-label-sm" data-design-text-token="label-sm">Rear camera</span>
+              </div>
+              <button type="button" onclick="toggleMobileLens()" aria-label="Switch camera" class="absolute bottom-2.5 right-2.5 w-10 h-10 rounded-full bg-surface-container-lowest text-on-surface border border-outline-variant flex items-center justify-center">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">flip_camera_ios</span>
+              </button>
+            </div>
+
+            <button type="button" onclick="mobileCapture()" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-3 rounded-sm bg-primary text-on-primary font-label text-label-lg">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">photo_camera</span>
+              <span data-design-text-token="label-lg">Capture photo</span>
+            </button>
+          </div>
+
+          <div id="m-cam-view-denied" class="hidden min-h-[200px] rounded-md border border-outline-variant bg-surface-container-low p-gutter-lg flex flex-col items-center justify-center text-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[28px] text-warning" aria-hidden="true">videocam_off</span>
+            <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Camera permission denied</p>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Enable camera access in settings or upload a photo.</p>
+            <button type="button" onclick="switchMobileMode(&#39;upload&#39;)" class="px-gutter-lg py-2 rounded-sm bg-surface-container-lowest border border-outline-variant font-label text-label-lg text-on-surface">Upload image</button>
+          </div>
+
+          <div id="m-cam-view-unavailable" class="hidden min-h-[200px] rounded-md border border-outline-variant bg-surface-container-low p-gutter-lg flex flex-col items-center justify-center text-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[28px] text-on-surface-variant" aria-hidden="true">no_photography</span>
+            <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Camera unavailable</p>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">No active camera detected on this device.</p>
+            <button type="button" onclick="switchMobileMode(&#39;upload&#39;)" class="px-gutter-lg py-2 rounded-sm bg-surface-container-lowest border border-outline-variant font-label text-label-lg text-on-surface">Choose photo</button>
+          </div>
+        </div>
+
+        <!-- Mobile Upload Panel -->
+        <div role="tabpanel" id="m-panel-upload" aria-labelledby="m-tab-upload" class="hidden flex flex-col gap-gutter-md">
+          <input id="m-file-input" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" onchange="handleMobileFile(event)">
+          <div class="relative rounded-md overflow-hidden border border-outline-variant bg-surface-container aspect-[4/3]">
+            <img id="m-preview-img" src="https://lh3.googleusercontent.com/aida/ALJJyrBvhmW93GyyA9jyVCyxHrDbxZOjcLj1GOhX7SGfyAdum47tlTn0FPMHVSIAmINtDSEsf0W-smrNlGpLenVzIMlNBazr7yCPLfm2ZWlt6Us4sQyPKbbe-gOozR1uEaeYrSC7FLmYm0SOgyok-kphaj7wDaSUjAnjlqHgdKznn8Ksw9tQaYWYIAkStOGGbCjoZ6g0MgXFtUz-yuWJOsmLLFd5GH-iOTfAE4qBqe1GQtzUTV8e3rbgcQ4P" alt="Selected produce preview" class="w-full h-full object-cover">
+            <button type="button" onclick="setMobileState(&#39;empty&#39;)" aria-label="Remove image" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-gutter-sm">
+            <button type="button" onclick="document.getElementById(&#39;m-file-input&#39;).click()" class="inline-flex items-center justify-center gap-gutter-xs py-2.5 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
+              <span data-design-text-token="label-lg">Replace</span>
+            </button>
+            <button type="button" onclick="runMobileAnalysis()" class="inline-flex items-center justify-center gap-gutter-xs py-2.5 rounded-sm bg-primary text-on-primary font-label text-label-lg">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">document_scanner</span>
+              <span data-design-text-token="label-lg">Analyze</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- State Switcher Pills -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" onclick="setMobileState(&#39;empty&#39;)" data-m-state="empty" class="px-2.5 py-1 rounded-full font-label text-label-sm bg-surface-container-lowest text-on-surface-variant border border-outline-variant">Empty</button>
+        <button type="button" onclick="setMobileState(&#39;analyzing&#39;)" data-m-state="analyzing" class="px-2.5 py-1 rounded-full font-label text-label-sm bg-surface-container-lowest text-on-surface-variant border border-outline-variant">Analyzing</button>
+        <button type="button" onclick="setMobileState(&#39;fresh&#39;)" data-m-state="fresh" class="px-2.5 py-1 rounded-full font-label text-label-sm bg-primary text-on-primary">Success</button>
+        <button type="button" onclick="setMobileState(&#39;uncertain&#39;)" data-m-state="uncertain" class="px-2.5 py-1 rounded-full font-label text-label-sm bg-surface-container-lowest text-on-surface-variant border border-outline-variant">Uncertain</button>
+        <button type="button" onclick="setMobileState(&#39;unsupported&#39;)" data-m-state="unsupported" class="px-2.5 py-1 rounded-full font-label text-label-sm bg-surface-container-lowest text-on-surface-variant border border-outline-variant">Unsupported</button>
+        <button type="button" onclick="setMobileState(&#39;error&#39;)" data-m-state="error" class="px-2.5 py-1 rounded-full font-label text-label-sm bg-surface-container-lowest text-on-surface-variant border border-outline-variant">Error</button>
+      </div>
+
+      <!-- Mobile Result States -->
+      <section aria-label="Analysis result" class="flex flex-col gap-gutter-lg">
+
+        <!-- Empty -->
+        <article id="m-state-empty" class="hidden rounded bg-surface-container-lowest border border-outline-variant p-gutter-lg text-center flex flex-col items-center gap-gutter-sm py-10">
+          <span class="material-symbols-outlined text-[28px] text-on-surface-variant" aria-hidden="true">nutrition</span>
+          <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Waiting for an image</h2>
+          <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+            Capture or upload a clear photo of a fruit or vegetable to begin.
+          </p>
+        </article>
+
+        <!-- Analyzing -->
+        <article id="m-state-analyzing" class="hidden rounded bg-surface-container-lowest border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md" role="status">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[20px] text-primary animate-spin" aria-hidden="true">progress_activity</span>
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Inspecting visible condition...</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+            <div class="h-full w-2/3 rounded-full bg-primary"></div>
+          </div>
+        </article>
+
+        <!-- Success -->
+        <article id="m-state-fresh" class="rounded bg-surface-container-lowest border border-outline-variant p-gutter-lg flex flex-col gap-gutter-lg">
+          <header class="flex items-start justify-between gap-gutter-sm pb-gutter-md border-b border-outline-variant">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="inline-flex self-start px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant font-label text-label-sm" data-design-text-token="label-sm">Fruit</span>
+              <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Hass Avocado</h2>
+            </div>
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-md" data-design-text-token="label-md">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
+              <span>Looks fresh</span>
+            </span>
+          </header>
+
+          <div class="rounded bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Model score</span>
+              <span class="font-label text-label-sm text-on-surface tabular-nums" data-design-text-token="label-sm">0.86 · Strong match</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-surface-container-highest overflow-hidden">
+              <div class="h-full rounded-full bg-secondary" style="width: 86%"></div>
+            </div>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Pattern match estimate only, not a safety probability.</p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">What the system observed</h3>
+            <ul class="flex flex-col gap-gutter-xs font-body text-body-sm text-on-surface">
+              <li class="flex items-start gap-gutter-xs" data-design-text-token="body-sm">
+                <span class="material-symbols-outlined text-[16px] text-secondary shrink-0 mt-0.5" aria-hidden="true">visibility</span>
+                <span>Even dark-pebbled skin without deep bruising.</span>
+              </li>
+              <li class="flex items-start gap-gutter-xs" data-design-text-token="body-sm">
+                <span class="material-symbols-outlined text-[16px] text-secondary shrink-0 mt-0.5" aria-hidden="true">visibility</span>
+                <span>Uniform pale-green flesh with no visible mold.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="rounded bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Suggested next action</span>
+            <p class="font-body text-body-sm text-on-surface-variant text-balance" data-design-text-token="body-sm">
+              Ready to eat today, or refrigerate airtight for 1–2 days.
+            </p>
+          </div>
+
+          <details class="group rounded bg-surface-container-low border border-outline-variant overflow-hidden">
+            <summary class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-md cursor-pointer list-none">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-[18px] text-tertiary" aria-hidden="true">auto_awesome</span>
+                <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Understand this result</span>
+              </div>
+              <span class="material-symbols-outlined text-[18px] text-on-surface-variant transition-transform group-open:rotate-180" aria-hidden="true">expand_more</span>
+            </summary>
+            <div class="px-gutter-md pb-gutter-md pt-gutter-sm border-t border-outline-variant bg-surface-container-lowest flex flex-col gap-gutter-sm">
+              <p class="font-body text-body-sm text-tertiary" data-design-text-token="body-sm">FoodLoop AI explains the visual cues—it does not replace the model.</p>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm"><strong>Storage:</strong> Keep ripe avocados in the crisper drawer for 2–3 days.</p>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm"><strong>Limits:</strong> Photos cannot detect bacteria, toxins, or internal spoilage.</p>
+            </div>
+          </details>
+        </article>
+
+        <!-- Uncertain -->
+        <article id="m-state-uncertain" class="hidden rounded bg-surface-container-lowest border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-start gap-gutter-sm p-gutter-md rounded bg-warning-container text-on-warning-container">
+            <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">warning</span>
+            <div class="flex flex-col gap-1">
+              <h2 class="font-title text-title-md" data-design-text-token="title-md">Uncertain visual result</h2>
+              <p class="font-body text-body-sm" data-design-text-token="body-sm">We couldn&#39;t confidently identify the produce or its visible condition. Try brighter lighting.</p>
+            </div>
+          </div>
+          <button type="button" onclick="switchMobileMode(&#39;camera&#39;)" class="w-full py-2.5 rounded-sm bg-primary text-on-primary font-label text-label-lg" data-design-text-token="label-lg">Retake photo</button>
+        </article>
+
+        <!-- Unsupported -->
+        <article id="m-state-unsupported" class="hidden rounded bg-surface-container-lowest border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-start gap-gutter-sm p-gutter-md rounded bg-error-container text-on-error-container">
+            <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">block</span>
+            <div class="flex flex-col gap-1">
+              <h2 class="font-title text-title-md" data-design-text-token="title-md">Outside supported categories</h2>
+              <p class="font-body text-body-sm" data-design-text-token="body-sm">FoodLoop currently supports fruits and vegetables only. Meat, poultry, and fish are not supported yet.</p>
+            </div>
+          </div>
+          <button type="button" onclick="setMobileState(&#39;fresh&#39;)" class="w-full py-2.5 rounded-sm bg-primary text-on-primary font-label text-label-lg" data-design-text-token="label-lg">Try a fruit or vegetable</button>
+        </article>
+
+        <!-- Error -->
+        <article id="m-state-error" class="hidden rounded bg-surface-container-lowest border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex items-start gap-gutter-sm p-gutter-md rounded bg-error-container text-on-error-container">
+            <span class="material-symbols-outlined text-[20px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+            <div class="flex flex-col gap-1">
+              <h2 class="font-title text-title-md" data-design-text-token="title-md">Analysis could not be completed</h2>
+              <p class="font-body text-body-sm" data-design-text-token="body-sm">Temporary connection issue. Your photo is still ready to retry.</p>
+            </div>
+          </div>
+          <button type="button" onclick="runMobileAnalysis()" class="w-full py-2.5 rounded-sm bg-primary text-on-primary font-label text-label-lg" data-design-text-token="label-lg">Try again</button>
+        </article>
+
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function switchMobileMode(mode) {
+      const isCam = mode === 'camera';
+      document.getElementById('m-panel-camera').classList.toggle('hidden', !isCam);
+      document.getElementById('m-panel-upload').classList.toggle('hidden', isCam);
+      document.getElementById('m-tab-camera').className = isCam
+        ? 'inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-2 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg'
+        : 'inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-2 rounded-sm text-on-surface-variant font-label text-label-lg';
+      document.getElementById('m-tab-upload').className = !isCam
+        ? 'inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-2 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg'
+        : 'inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-2 rounded-sm text-on-surface-variant font-label text-label-lg';
+    }
+
+    function setMobileCam(state) {
+      ['live', 'denied', 'unavailable'].forEach((s) => {
+        document.getElementById('m-cam-view-' + s).classList.toggle('hidden', s !== state);
+        document.getElementById('m-cam-' + s).className = s === state
+          ? 'px-2 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm'
+          : 'px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm';
+      });
+    }
+
+    let mRear = true;
+    function toggleMobileLens() {
+      mRear = !mRear;
+      document.getElementById('m-lens-label').textContent = mRear ? 'Rear camera' : 'Front camera';
+    }
+
+    function mobileCapture() {
+      switchMobileMode('upload');
+      runMobileAnalysis();
+    }
+
+    function handleMobileFile(e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        document.getElementById('m-preview-img').src = ev.target.result;
+        runMobileAnalysis();
+      };
+      r.readAsDataURL(f);
+    }
+
+    function runMobileAnalysis() {
+      setMobileState('analyzing');
+      setTimeout(() => setMobileState('fresh'), 800);
+    }
+
+    function setMobileState(state) {
+      ['empty', 'analyzing', 'fresh', 'uncertain', 'unsupported', 'error'].forEach((s) => {
+        document.getElementById('m-state-' + s).classList.toggle('hidden', s !== state);
+      });
+      document.querySelectorAll('[data-m-state]').forEach((btn) => {
+        const active = btn.getAttribute('data-m-state') === state;
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-full font-label text-label-sm bg-primary text-on-primary'
+          : 'px-2.5 py-1 rounded-full font-label text-label-sm bg-surface-container-lowest text-on-surface-variant border border-outline-variant';
+      });
+    }
+  </script>
+
+
+</body></html>

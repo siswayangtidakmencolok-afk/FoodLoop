@@ -1,0 +1,649 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Food Inventory — FoodLoop</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#5C3A21',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F3E5D8',
+        'on-primary-container': '#3D2411',
+        'secondary': '#9C6B3F',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#EFE2D3',
+        'on-secondary-container': '#4A311A',
+        'tertiary': '#3E6248',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#E2EDE5',
+        'on-tertiary-container': '#213B28',
+        'success': '#3E6248',
+        'on-success': '#FFFFFF',
+        'success-container': '#E2EDE5',
+        'on-success-container': '#213B28',
+        'warning': '#A85D26',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FBEAD8',
+        'on-warning-container': '#592D0B',
+        'error': '#A84D35',
+        'on-error': '#FFFFFF',
+        'error-container': '#FAE5DE',
+        'on-error-container': '#5C2214',
+        'background': '#FBF8F3',
+        'on-background': '#241B15',
+        'surface': '#FBF8F3',
+        'surface-dim': '#E4D8C8',
+        'surface-bright': '#FFFFFF',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F5EFE6',
+        'surface-container': '#EDE4D8',
+        'surface-container-high': '#E4D8C8',
+        'surface-container-highest': '#DDD0BF',
+        'on-surface': '#241B15',
+        'on-surface-variant': '#5E4C3E',
+        'outline': '#8A7666',
+        'outline-variant': '#E2D7CA',
+        'inverse-surface': '#2C221B',
+        'inverse-on-surface': '#F5EFE6',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Outfit"', 'sans-serif'],
+        'title': ['"Hanken Grotesk"', 'sans-serif'],
+        'body': ['"Hanken Grotesk"', 'sans-serif'],
+        'label': ['"Hanken Grotesk"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Horizontal Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant">
+      <div class="w-full max-w-[1440px] mx-auto px-gutter-xl h-14 flex items-center justify-between gap-gutter-xl">
+        <div class="flex items-center gap-gutter-xl">
+          <a href="../../dashboard/desktop.html" class="flex items-center gap-gutter-sm shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary rounded-sm">
+            <div class="w-8 h-8 rounded-sm bg-primary text-on-primary flex items-center justify-center shrink-0" aria-hidden="true">
+              <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 21c-4.5-3.2-7-6.8-7-10.5C5 6.8 8 4 12 4s7 2.8 7 6.5c0 3.7-2.5 7.3-7 10.5Z"></path>
+                <path d="M12 10v7"></path>
+                <path d="M12 13l3-2"></path>
+              </svg>
+            </div>
+            <span class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">FoodLoop</span>
+          </a>
+
+          <nav aria-label="Global navigation" class="flex items-center gap-1">
+            <a href="../../dashboard/desktop.html" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Dashboard</span>
+            </a>
+            <a href="../food-check-desktop/FoodCheckDesktop.html" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Food Check</span>
+            </a>
+            <a href="#inventory" aria-current="page" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-primary-container text-on-primary-container font-label text-label-lg transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Inventory</span>
+              <span id="nav-inv-count" class="px-2 py-0.5 rounded-full bg-surface-container-lowest text-on-primary-container font-label text-label-sm tabular-nums" data-design-text-token="label-sm">7</span>
+            </a>
+            <a href="#insights" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Insights</span>
+            </a>
+            <a href="#reports" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-lg transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Reports</span>
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-gutter-md">
+          <span class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">
+            Demo inventory
+          </span>
+
+          <div class="relative">
+            <button type="button" onclick="toggleProfileMenu()" aria-expanded="false" id="profile-menu-btn" class="inline-flex items-center gap-gutter-sm px-2 py-1 rounded-full bg-surface-container-low border border-outline-variant hover:border-secondary transition-colors duration-state-change ease-state-change">
+              <span class="w-7 h-7 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center font-label text-label-md" data-design-text-token="label-md">ML</span>
+              <span class="font-label text-label-md text-on-surface pr-1" data-design-text-token="label-md">Maya Lin</span>
+              <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+            </button>
+
+            <div id="profile-dropdown" class="hidden absolute right-0 mt-2 w-52 rounded bg-surface-container-lowest border border-outline-variant shadow-sm py-1.5 z-40">
+              <div class="px-gutter-md py-1.5 border-b border-outline-variant">
+                <p class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Home Kitchen</p>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Maya Lin · Demo</p>
+              </div>
+              <a href="#settings" class="flex items-center gap-gutter-sm px-gutter-md py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-body text-body-md">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+                <span data-design-text-token="body-md">Account settings</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Full-Width Desktop Application Body -->
+    <main id="inventory" class="flex-1 w-full max-w-[1440px] mx-auto px-gutter-xl py-gutter-xl flex flex-col gap-gutter-xl">
+
+      <!-- A. Compact Page Introduction -->
+      <section aria-labelledby="inv-page-title" class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs max-w-prose">
+          <h1 id="inv-page-title" class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Food Inventory</h1>
+          <p class="font-body text-body-lg text-on-surface-variant" data-design-text-token="body-lg">
+            Manage your stored food, track availability, and reduce unnecessary waste.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <a href="../screens/food-check-desktop/FoodCheckDesktop.html" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container-low transition-colors">
+            <span class="material-symbols-outlined text-[18px] text-tertiary" aria-hidden="true">document_scanner</span>
+            <span data-design-text-token="label-lg">Food Check</span>
+          </a>
+          <button type="button" onclick="focusAddForm()" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded-sm bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg">Add Food</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- B. Varied Inventory Overview Widgets (4 distinct compositions) -->
+      <section aria-label="Inventory summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg">
+        <!-- 1. Total Stored Food -->
+        <article class="rounded bg-surface-container-lowest border border-outline-variant shadow-sm p-gutter-lg flex items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-0.5">
+            <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Total stored food</span>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span id="widget-total" class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">7</span>
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">items logged</span>
+            </div>
+          </div>
+          <div class="w-11 h-11 rounded bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">inventory_2</span>
+          </div>
+        </article>
+
+        <!-- 2. Expiring Soon -->
+        <article class="rounded bg-surface-container-lowest border border-outline-variant shadow-sm p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Expiring soon</span>
+            <span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">Within 48h</span>
+          </div>
+          <div class="flex items-baseline justify-between">
+            <span id="widget-expiring" class="font-headline text-headline-lg text-warning tabular-nums" data-design-text-token="headline-lg">2</span>
+            <button type="button" onclick="filterByStatus(&#39;expiring&#39;)" class="font-label text-label-sm text-primary hover:underline">Show expiring</button>
+          </div>
+        </article>
+
+        <!-- 3. Food Requiring Attention -->
+        <article class="rounded bg-surface-container-low border border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Requiring attention</span>
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">visibility</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-gutter-sm">
+            <span id="widget-attention" class="font-headline text-headline-lg text-primary tabular-nums" data-design-text-token="headline-lg">2</span>
+            <span class="font-body text-body-sm text-on-surface-variant text-right" data-design-text-token="body-sm">Check condition</span>
+          </div>
+        </article>
+
+        <!-- 4. Food Categories Breakdown -->
+        <article class="rounded bg-surface-container-lowest border border-outline-variant shadow-sm p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <span class="font-label text-label-md text-on-surface-variant" data-design-text-token="label-md">Food categories</span>
+          <div class="flex flex-wrap gap-1.5">
+            <span class="px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-sm" data-design-text-token="label-sm">Produce · 4</span>
+            <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">Pantry · 1</span>
+            <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">Bakery · 1</span>
+            <span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm" data-design-text-token="label-sm">Fish · 1</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- Full-Width 12-Column Workspace: Collection (8) + Add/Edit Food Panel (4) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+        <!-- Left 8 Columns: Search, Filters & Visual Food Collection -->
+        <section aria-label="Stored food collection" class="lg:col-span-8 flex flex-col gap-gutter-lg">
+
+          <!-- F. Search and Filtering Bar -->
+          <div class="rounded bg-surface-container-lowest border border-outline-variant shadow-sm p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center">
+              <div class="md:col-span-6 relative">
+                <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+                <input id="search-input" type="search" oninput="renderInventory()" placeholder="Search by food name (e.g. tomatoes, rice)..." class="w-full pl-9 pr-3 py-2 rounded-sm border-outline-variant bg-surface-container-low font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-primary">
+              </div>
+              <div class="md:col-span-3">
+                <select id="filter-category" onchange="renderInventory()" aria-label="Filter by category" class="w-full py-2 rounded-sm border-outline-variant bg-surface-container-low font-body text-body-md text-on-surface focus:border-primary focus:ring-primary">
+                  <option value="all">All categories</option>
+                  <option value="Produce">Produce</option>
+                  <option value="Grains &amp; Pantry">Grains &amp; Pantry</option>
+                  <option value="Bakery">Bakery</option>
+                  <option value="Meat &amp; Fish">Meat &amp; Fish</option>
+                </select>
+              </div>
+              <div class="md:col-span-3">
+                <select id="filter-status" onchange="renderInventory()" aria-label="Filter by status" class="w-full py-2 rounded-sm border-outline-variant bg-surface-container-low font-body text-body-md text-on-surface focus:border-primary focus:ring-primary">
+                  <option value="all">All statuses</option>
+                  <option value="fresh">Fresh / Good</option>
+                  <option value="expiring">Expiring soon</option>
+                  <option value="attention">Needs check</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- E. Visual Food Inventory Card Grid -->
+          <div id="inventory-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-gutter-lg">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Empty Filter State -->
+          <div id="inventory-empty" class="hidden rounded bg-surface-container-lowest border border-outline-variant p-gutter-xl py-16 text-center flex flex-col items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-[32px] text-on-surface-variant" aria-hidden="true">search_off</span>
+            <div class="flex flex-col gap-1">
+              <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">No matching food items</h2>
+              <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Try clearing your search or category filter, or add a new item.</p>
+            </div>
+            <button type="button" onclick="resetFilters()" class="px-gutter-lg py-2 rounded-sm bg-surface-container-low border border-outline-variant font-label text-label-lg text-on-surface">Reset filters</button>
+          </div>
+        </section>
+
+        <!-- Right 4 Columns: C. Add / Edit Food Experience -->
+        <aside aria-label="Add or edit food item" class="lg:col-span-4 lg:sticky lg:top-20">
+          <article class="rounded bg-surface-container-lowest border border-outline-variant shadow-sm overflow-hidden">
+            <header class="px-gutter-xl py-gutter-lg bg-surface-container-low border-b border-outline-variant flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col">
+                <span id="form-eyebrow" class="font-label text-label-sm text-on-secondary-container uppercase tracking-wider" data-design-text-token="label-sm">New entry</span>
+                <h2 id="form-heading" class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Add food to inventory</h2>
+              </div>
+              <button type="button" onclick="toggleFormBody()" aria-expanded="true" id="form-collapse-btn" class="w-8 h-8 rounded-sm bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface" aria-label="Collapse form">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">expand_less</span>
+              </button>
+            </header>
+
+            <form id="food-form" onsubmit="handleSaveFood(event)" class="p-gutter-xl flex flex-col gap-gutter-md" novalidate>
+              <!-- Friendly Feedback Banner -->
+              <div id="form-feedback" class="hidden rounded-sm p-gutter-md bg-success-container text-on-success-container flex items-center gap-gutter-sm font-body text-body-sm" role="status">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                <span id="form-feedback-text">Item saved to your inventory.</span>
+              </div>
+
+              <!-- Validation Error Banner -->
+              <div id="form-error" class="hidden rounded-sm p-gutter-md bg-error-container text-on-error-container flex items-center gap-gutter-sm font-body text-body-sm" role="alert">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">error</span>
+                <span id="form-error-text">Please enter a food name and valid quantity.</span>
+              </div>
+
+              <!-- Food Name -->
+              <div class="flex flex-col gap-1">
+                <label for="f-name" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Food name</label>
+                <input id="f-name" type="text" required placeholder="e.g. Fresh Heirloom Tomatoes" class="rounded-sm border-outline-variant bg-surface-container-lowest font-body text-body-md text-on-surface focus:border-primary focus:ring-primary">
+              </div>
+
+              <!-- Category -->
+              <div class="flex flex-col gap-1">
+                <label for="f-category" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Food category</label>
+                <select id="f-category" class="rounded-sm border-outline-variant bg-surface-container-lowest font-body text-body-md text-on-surface focus:border-primary focus:ring-primary">
+                  <option value="Produce">Produce (Fruits &amp; Vegetables)</option>
+                  <option value="Grains &amp; Pantry">Grains &amp; Pantry</option>
+                  <option value="Bakery">Bakery</option>
+                  <option value="Meat &amp; Fish">Meat &amp; Fish</option>
+                </select>
+              </div>
+
+              <!-- Quantity & Unit -->
+              <div class="grid grid-cols-2 gap-gutter-md">
+                <div class="flex flex-col gap-1">
+                  <label for="f-qty" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Quantity</label>
+                  <input id="f-qty" type="number" min="0.1" step="0.1" required placeholder="e.g. 4" class="rounded-sm border-outline-variant bg-surface-container-lowest font-body text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-primary">
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label for="f-unit" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Unit</label>
+                  <select id="f-unit" class="rounded-sm border-outline-variant bg-surface-container-lowest font-body text-body-md text-on-surface focus:border-primary focus:ring-primary">
+                    <option value="units">units</option>
+                    <option value="g">g</option>
+                    <option value="kg">kg</option>
+                    <option value="bunches">bunches</option>
+                    <option value="loaf">loaf</option>
+                    <option value="packs">packs</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Expiration / Availability Date -->
+              <div class="flex flex-col gap-1">
+                <label for="f-date" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Available until (optional)</label>
+                <input id="f-date" type="date" value="2026-12-30" class="rounded-sm border-outline-variant bg-surface-container-lowest font-body text-body-md text-on-surface focus:border-primary focus:ring-primary">
+              </div>
+
+              <!-- D. Optional Food Image Upload -->
+              <div class="flex flex-col gap-1.5">
+                <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Food photograph (optional)</span>
+                <input id="f-image-input" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" onchange="handleFormImage(event)">
+
+                <!-- Upload Drop Box -->
+                <div id="f-upload-box" onclick="document.getElementById(&#39;f-image-input&#39;).click()" role="button" tabindex="0" onkeydown="if(event.key===&#39;Enter&#39;||event.key===&#39; &#39;){event.preventDefault();document.getElementById(&#39;f-image-input&#39;).click();}" class="rounded-sm border border-dashed border-outline bg-surface-container-low hover:bg-surface-container hover:border-primary p-gutter-md flex items-center gap-gutter-md cursor-pointer transition-colors">
+                  <div class="w-10 h-10 rounded-sm bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-primary shrink-0">
+                    <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add_a_photo</span>
+                  </div>
+                  <div class="flex flex-col">
+                    <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Upload food photo</span>
+                    <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">JPG, PNG or WEBP · Optional</span>
+                  </div>
+                </div>
+
+                <!-- Selected Image Preview -->
+                <div id="f-image-preview-wrap" class="hidden relative rounded-sm overflow-hidden border border-outline-variant bg-surface-container aspect-[16/9]">
+                  <img id="f-image-preview" src alt="Food preview" class="w-full h-full object-cover">
+                  <div class="absolute bottom-2 right-2 flex items-center gap-1.5">
+                    <button type="button" onclick="document.getElementById(&#39;f-image-input&#39;).click()" class="px-2.5 py-1 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-sm">Replace</button>
+                    <button type="button" onclick="clearFormImage()" class="px-2.5 py-1 rounded-sm bg-surface-container-lowest text-error border border-outline-variant font-label text-label-sm">Remove</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Form Actions -->
+              <div class="flex items-center gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+                <button id="f-cancel-edit" type="button" onclick="resetForm()" class="hidden px-gutter-md py-2.5 rounded-sm bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg">Cancel</button>
+                <button id="f-submit-btn" type="submit" class="flex-1 inline-flex items-center justify-center gap-gutter-xs py-2.5 px-gutter-lg rounded-sm bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+                  <span data-design-text-token="label-lg">Save to inventory</span>
+                </button>
+              </div>
+            </form>
+          </article>
+        </aside>
+
+      </div>
+    </main>
+  </div>
+
+  <script data-stitch-original-script="cfafd9f7499d958f===../../images/inv_tomatoes.jpg|||32204f2e4f7e2cac===../../images/sample_strawberries.jpg|||43af45a79cf09566===../../images/sample_avocado.jpg|||bd3713c22c04dfe9===../../images/inv_spinach.jpg|||4bdd1e4cb64cb3a5===../../images/inv_rice.jpg|||83aeb6e46177814f===../../images/inv_bread.jpg|||dce6cc49af0ee515===../../images/sample_salmon.jpg">
+    let inventoryItems = [
+      { id: 1, name: 'Heirloom Tomatoes', category: 'Produce', qty: 4, unit: 'units', date: '2026-12-31', status: 'fresh', statusLabel: 'Fresh', img: 'https://lh3.googleusercontent.com/aida/ALJJyrCkCGlFeM2ABvQJsVhYw-7Z88XrX6Kkydr80ifGrP-dZrVj8Z8jerDyKpP7r9MaHpKBr7vnLJXaBYl_nPa2L_YPQGGAKmrHAwMt2xt9geqqpehyNsqkd40Xq91Hz85ucQ0y9LDKJZXVMOmqCJqxQlZWN_vBFexJuzLGThNX5j1BxCRhoUW0Vaqf_Q8tHLhCEbxXxp7fR5J0j_GNrdxsYLQ8tMh5nFkoYoSRfxGmUdst9u0tUuJVHA' },
+      { id: 2, name: 'Organic Strawberries', category: 'Produce', qty: 450, unit: 'g', date: '2026-12-28', status: 'expiring', statusLabel: 'Use soon', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBYjo7MYOqwye4hs7arZHk-jcWF7wPYPd9tZeMPjSkw5iLJ31BftCmiEsPKDQlWAWwq-Hker6xfvw8Qba_MvAYme4iGcwsqelMGbQwcbGviugScE0OcAKQlIun4ib6HyLqMROWv4Wkefi41omawE56y2vp_tJvLhsGnm14UQnsfcVBJFYI3W7PcLMx4Jl06TfzTP0hHMPYMbMYZXtpcH1xUEfIkuJiM2VSK4Y19y-9il5SzB2YkpwpEPGHBRYc' },
+      { id: 3, name: 'Hass Avocados', category: 'Produce', qty: 3, unit: 'units', date: '2026-12-30', status: 'fresh', statusLabel: 'Checked fresh', img: 'https://lh3.googleusercontent.com/aida/ALJJyrAA9dVANDUoA4LgmRU_9x04-z8oSa4WC3go_5AUss7fnzIPUXtmpCmeuIiWIfslS3ZUrQpYgLS9FZvHuRUDsNeKQLF-nnnStQF3hyWbDNac075jAnec5t-FonDWuK0-5jehLlPV8IJmaFBeyl8HlhIJsEufu2FFgKLxkENROF01KPQRAAon2rdKy0CX1Zl4qnUwMESwk1HbHMmlP2SN5AGRqBsPzQXt0KtefCpTEOOwywvHKQ3HCx7n' },
+      { id: 4, name: 'Baby Spinach', category: 'Produce', qty: 2, unit: 'bunches', date: '2026-12-28', status: 'attention', statusLabel: 'Needs check', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBsw2NodxTgNiB_JyXgR_Ynv0Moz8oESD8MDN3Z2fk_vhDxZ6pXqIAWJ1zvkpEh1wh50n6mgfKuB8yz_CSec6Fab994DwxY1AZsXc_6deyJcZpZa7zQVA7IznHHqcA7VejOILcsnQAcZvl8BY4fFoNd8CcdQixVDVGNzgRLH7n8-hSwDOCRL1miDqiwgRyoAlJP5L7AGdiOMU4MWhoKhInmE-E7hGEANtA9hj6wYspsqrKriuj6' },
+      { id: 5, name: 'Jasmine White Rice', category: 'Grains & Pantry', qty: 1.5, unit: 'kg', date: '2027-06-15', status: 'fresh', statusLabel: 'Good', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBfb6AdGU2CJueaNVw1FJi-Udvy1xZbU-xuCkgNDR5ZLrS0NuV8CdpR_zh2vHfnh-my8RVVn93N1QU9XZ-NUyCUnFs6qHFo6B6iMdlBCTejyCpa_buOzgdqzSmR85t8hrzUOJg1RQGaEvLLyAPr5quc0zmTeH11GMe28wLN-JZth7b0jzu6XCaYGxXp763KhK4nYazgDlsbcLuim4mx1dOqph4oye5vM8NTGTxaQe1DyX9a' },
+      { id: 6, name: 'Artisan Sourdough Loaf', category: 'Bakery', qty: 1, unit: 'loaf', date: '2026-12-29', status: 'expiring', statusLabel: 'Use soon', img: 'https://lh3.googleusercontent.com/aida/ALJJyrAkMsRkkhmduC7En3rKcEiIsrnhTWiHv77ts4zsAw4Br333kQp9wmDfzs83CGH8Ny3iN6E5w0MueO7JAb6gGrMIbLp6ao_IBxVNyRKSopu8tX4BT8qFcTAsA4BCB_HvXMZ_CtoubBHcypGoh3TolyLP6rvbK3TUiiK7BnrA1hOP3Cmz8gIh_kSAj6RtzwFCMUNX0CnmWZssH0KUEG8tkmLsjfsMhKUhq4A9jOtf0QvuRrALtA' },
+      { id: 7, name: 'Atlantic Salmon Fillet', category: 'Meat & Fish', qty: 380, unit: 'g', date: '2026-12-28', status: 'attention', statusLabel: 'Use today', img: 'https://lh3.googleusercontent.com/aida/ALJJyrBNTqCPdxsPtvKqvzFGldrKiGZv4_n0bcW_WulB_K95QG0xyG1XXl-ymThNzWnGyObJErIT0mBcghKAly3enOvhrv-_e5KTF2oOfri065uDK4Y2wmPYXIEpAdWofcRDlaKMDEJp1UeUUWg6pQhHEbTN5bTQXQypw7CTGio102iXuT6QMi7VtELyfNlkkQV8z-ah6Ja-iuF9YvqvWkZqkF57VP28g0TMtXZ0vLpXa-L5vtG_pKOl3nk' }
+    ];
+
+    let editingId = null;
+    let pendingImgData = '';
+
+    function getStatusClasses(status) {
+      if (status === 'expiring') return 'bg-warning-container text-on-warning-container';
+      if (status === 'attention') return 'bg-primary-container text-on-primary-container';
+      return 'bg-success-container text-on-success-container';
+    }
+
+    function renderInventory() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const cat = document.getElementById('filter-category').value;
+      const st = document.getElementById('filter-status').value;
+
+      const filtered = inventoryItems.filter((item) => {
+        const matchQ = !q || item.name.toLowerCase().includes(q) || item.category.toLowerCase().includes(q);
+        const matchCat = cat === 'all' || item.category === cat;
+        const matchSt = st === 'all' || item.status === st;
+        return matchQ && matchCat && matchSt;
+      });
+
+      const grid = document.getElementById('inventory-grid');
+      const empty = document.getElementById('inventory-empty');
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+      } else {
+        empty.classList.add('hidden');
+        grid.innerHTML = filtered.map((item) => {
+          const mediaHtml = item.img
+            ? '<img src="' + item.img + '" alt="' + item.name + '" class="w-full h-full object-cover">'
+            : '<div class="w-full h-full bg-surface-container-low flex flex-col items-center justify-center gap-1 text-on-surface-variant">' +
+              '<span class="material-symbols-outlined text-[28px]" aria-hidden="true">restaurant</span>' +
+              '<span class="font-label text-label-sm">No photo added</span></div>';
+
+          return (
+            '<article class="rounded bg-surface-container-lowest border border-outline-variant shadow-sm overflow-hidden flex flex-col">' +
+              '<div class="relative aspect-[4/3] bg-surface-container border-b border-outline-variant">' +
+                mediaHtml +
+                '<span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full font-label text-label-sm ' + getStatusClasses(item.status) + '">' + item.statusLabel + '</span>' +
+              '</div>' +
+              '<div class="p-gutter-lg flex-1 flex flex-col justify-between gap-gutter-md">' +
+                '<div class="flex flex-col gap-1">' +
+                  '<span class="font-label text-label-sm text-on-surface-variant">' + item.category + '</span>' +
+                  '<h3 class="font-title text-title-md text-on-surface">' + item.name + '</h3>' +
+                  '<div class="flex items-center justify-between pt-1 font-body text-body-sm text-on-surface-variant">' +
+                    '<span class="tabular-nums">' + item.qty + ' ' + item.unit + '</span>' +
+                    '<span class="tabular-nums">' + (item.date ? 'Until ' + item.date : 'No date') + '</span>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="flex items-center gap-gutter-sm pt-gutter-sm border-t border-outline-variant">' +
+                  '<button type="button" onclick="editItem(' + item.id + ')" class="flex-1 inline-flex items-center justify-center gap-1 py-1.5 rounded-sm bg-surface-container-low text-on-surface border border-outline-variant font-label text-label-md hover:bg-surface-container">' +
+                    '<span class="material-symbols-outlined text-[15px]" aria-hidden="true">edit</span>Edit</button>' +
+                  '<button type="button" onclick="deleteItem(' + item.id + ')" class="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-sm bg-surface-container-lowest text-error border border-outline-variant font-label text-label-md hover:bg-error-container">' +
+                    '<span class="material-symbols-outlined text-[15px]" aria-hidden="true">delete</span>Delete</button>' +
+                '</div>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join('');
+      }
+
+      document.getElementById('widget-total').textContent = String(inventoryItems.length);
+      document.getElementById('nav-inv-count').textContent = String(inventoryItems.length);
+      document.getElementById('widget-expiring').textContent = String(inventoryItems.filter(i => i.status === 'expiring').length);
+      document.getElementById('widget-attention').textContent = String(inventoryItems.filter(i => i.status === 'attention').length);
+    }
+
+    function filterByStatus(status) {
+      document.getElementById('filter-status').value = status;
+      renderInventory();
+    }
+
+    function resetFilters() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('filter-category').value = 'all';
+      document.getElementById('filter-status').value = 'all';
+      renderInventory();
+    }
+
+    function handleFormImage(e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        pendingImgData = ev.target.result;
+        document.getElementById('f-image-preview').src = pendingImgData;
+        document.getElementById('f-upload-box').classList.add('hidden');
+        document.getElementById('f-image-preview-wrap').classList.remove('hidden');
+      };
+      r.readAsDataURL(f);
+    }
+
+    function clearFormImage() {
+      pendingImgData = '';
+      document.getElementById('f-image-input').value = '';
+      document.getElementById('f-upload-box').classList.remove('hidden');
+      document.getElementById('f-image-preview-wrap').classList.add('hidden');
+    }
+
+    function editItem(id) {
+      const item = inventoryItems.find(i => i.id === id);
+      if (!item) return;
+      editingId = id;
+      document.getElementById('form-eyebrow').textContent = 'Edit entry';
+      document.getElementById('form-heading').textContent = 'Update food item';
+      document.getElementById('f-name').value = item.name;
+      document.getElementById('f-category').value = item.category;
+      document.getElementById('f-qty').value = item.qty;
+      document.getElementById('f-unit').value = item.unit;
+      document.getElementById('f-date').value = item.date;
+      document.getElementById('f-cancel-edit').classList.remove('hidden');
+
+      if (item.img) {
+        pendingImgData = item.img;
+        document.getElementById('f-image-preview').src = item.img;
+        document.getElementById('f-upload-box').classList.add('hidden');
+        document.getElementById('f-image-preview-wrap').classList.remove('hidden');
+      } else {
+        clearFormImage();
+      }
+      document.getElementById('f-name').focus();
+    }
+
+    function deleteItem(id) {
+      inventoryItems = inventoryItems.filter(i => i.id !== id);
+      if (editingId === id) resetForm();
+      renderInventory();
+    }
+
+    function handleSaveFood(e) {
+      e.preventDefault();
+      const name = document.getElementById('f-name').value.trim();
+      const category = document.getElementById('f-category').value;
+      const qty = parseFloat(document.getElementById('f-qty').value);
+      const unit = document.getElementById('f-unit').value;
+      const date = document.getElementById('f-date').value;
+
+      const errEl = document.getElementById('form-error');
+      const okEl = document.getElementById('form-feedback');
+      errEl.classList.add('hidden');
+      okEl.classList.add('hidden');
+
+      if (!name || isNaN(qty) || qty <= 0) {
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (editingId !== null) {
+        const idx = inventoryItems.findIndex(i => i.id === editingId);
+        if (idx !== -1) {
+          inventoryItems[idx] = { ...inventoryItems[idx], name, category, qty, unit, date, img: pendingImgData };
+        }
+        document.getElementById('form-feedback-text').textContent = 'Updated "' + name + '" in inventory.';
+      } else {
+        inventoryItems.unshift({
+          id: Date.now(),
+          name,
+          category,
+          qty,
+          unit,
+          date,
+          status: 'fresh',
+          statusLabel: 'Just added',
+          img: pendingImgData
+        });
+        document.getElementById('form-feedback-text').textContent = 'Added "' + name + '" to inventory.';
+      }
+
+      resetForm(true);
+      okEl.classList.remove('hidden');
+      renderInventory();
+    }
+
+    function resetForm(keepFeedback) {
+      editingId = null;
+      document.getElementById('form-eyebrow').textContent = 'New entry';
+      document.getElementById('form-heading').textContent = 'Add food to inventory';
+      document.getElementById('food-form').reset();
+      document.getElementById('f-cancel-edit').classList.add('hidden');
+      document.getElementById('form-error').classList.add('hidden');
+      if (!keepFeedback) document.getElementById('form-feedback').classList.add('hidden');
+      clearFormImage();
+    }
+
+    function focusAddForm() {
+      const form = document.getElementById('food-form');
+      form.classList.remove('hidden');
+      document.getElementById('f-name').focus();
+    }
+
+    function toggleFormBody() {
+      const form = document.getElementById('food-form');
+      const btn = document.getElementById('form-collapse-btn');
+      const hidden = form.classList.toggle('hidden');
+      btn.setAttribute('aria-expanded', String(!hidden));
+      btn.querySelector('span').textContent = hidden ? 'expand_more' : 'expand_less';
+    }
+
+    function toggleProfileMenu() {
+      const dd = document.getElementById('profile-dropdown');
+      const btn = document.getElementById('profile-menu-btn');
+      const hidden = dd.classList.toggle('hidden');
+      btn.setAttribute('aria-expanded', String(!hidden));
+    }
+
+    renderInventory();
+  </script>
+
+
+</body></html>
